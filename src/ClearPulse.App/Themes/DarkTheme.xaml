@@ -1,0 +1,55 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- ClearPulse Dark Theme Tokens -->
+    <Color x:Key="BgAppColor">#181A1F</Color>
+    <Color x:Key="BgSidebarColor">#1E2127</Color>
+    <Color x:Key="BgSurfaceColor">#23272F</Color>
+    <Color x:Key="BgSurfaceSubtleColor">#2A2F3A</Color>
+    <Color x:Key="BgHoverColor">#2E3440</Color>
+    <Color x:Key="BorderDefaultColor">#343A46</Color>
+    <Color x:Key="BorderStrongColor">#4A5262</Color>
+
+    <Color x:Key="TextPrimaryColor">#F0F3F6</Color>
+    <Color x:Key="TextSecondaryColor">#A0AAB8</Color>
+    <Color x:Key="TextDisabledColor">#5E6775</Color>
+
+    <Color x:Key="AccentPrimaryColor">#2EA043</Color>
+    <Color x:Key="AccentHoverColor">#3FB950</Color>
+    <Color x:Key="AccentPressedColor">#238636</Color>
+    <Color x:Key="AccentSoftColor">#163322</Color>
+
+    <Color x:Key="SuccessColor">#3FB950</Color>
+    <Color x:Key="SuccessSoftColor">#163322</Color>
+    <Color x:Key="WarningColor">#D29922</Color>
+    <Color x:Key="WarningSoftColor">#332711</Color>
+    <Color x:Key="DangerColor">#F85149</Color>
+    <Color x:Key="DangerSoftColor">#3B1818</Color>
+    <Color x:Key="InfoColor">#58A6FF</Color>
+    <Color x:Key="InfoSoftColor">#162944</Color>
+
+    <SolidColorBrush x:Key="BgAppBrush" Color="{StaticResource BgAppColor}" />
+    <SolidColorBrush x:Key="BgSidebarBrush" Color="{StaticResource BgSidebarColor}" />
+    <SolidColorBrush x:Key="BgSurfaceBrush" Color="{StaticResource BgSurfaceColor}" />
+    <SolidColorBrush x:Key="BgSurfaceSubtleBrush" Color="{StaticResource BgSurfaceSubtleColor}" />
+    <SolidColorBrush x:Key="BgHoverBrush" Color="{StaticResource BgHoverColor}" />
+    <SolidColorBrush x:Key="BorderDefaultBrush" Color="{StaticResource BorderDefaultColor}" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="{StaticResource BorderStrongColor}" />
+
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
+    <SolidColorBrush x:Key="TextDisabledBrush" Color="{StaticResource TextDisabledColor}" />
+
+    <SolidColorBrush x:Key="AccentPrimaryBrush" Color="{StaticResource AccentPrimaryColor}" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}" />
+    <SolidColorBrush x:Key="AccentPressedBrush" Color="{StaticResource AccentPressedColor}" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="{StaticResource AccentSoftColor}" />
+
+    <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
+    <SolidColorBrush x:Key="SuccessSoftBrush" Color="{StaticResource SuccessSoftColor}" />
+    <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
+    <SolidColorBrush x:Key="WarningSoftBrush" Color="{StaticResource WarningSoftColor}" />
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="{StaticResource DangerSoftColor}" />
+    <SolidColorBrush x:Key="InfoBrush" Color="{StaticResource InfoColor}" />
+    <SolidColorBrush x:Key="InfoSoftBrush" Color="{StaticResource InfoSoftColor}" />
+</ResourceDictionary>

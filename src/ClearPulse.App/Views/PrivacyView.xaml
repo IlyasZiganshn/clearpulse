@@ -1,0 +1,105 @@
+<UserControl x:Class="ClearPulse.App.Views.PrivacyView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:h="clr-namespace:ClearPulse.App.Helpers">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid Margin="24,20,24,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <DockPanel Grid.Row="0" Margin="0,0,0,16">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding RestoreDefaultsCommand}" Content="{h:Loc Perf.ResetDefaults}" Margin="0,0,8,0" />
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding RefreshCommand}" Content="{h:Loc Common.Refresh}" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock x:Name="PrivacyTitle" Text="{h:Loc Privacy.Title}" FontSize="24" FontWeight="SemiBold" />
+                    <TextBlock Text="{h:Loc Privacy.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Zone 1: Windows Privacy Settings + Permission Deep Links -->
+            <Grid Grid.Row="1" Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.5*" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="1*" MinWidth="250" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel>
+                        <TextBlock Text="{h:Loc Privacy.WinSettings}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10" />
+                        <ItemsControl ItemsSource="{Binding WindowsSettings}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="0,0,0,1" Padding="0,10">
+                                        <DockPanel>
+                                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitchCheckBoxStyle}"
+                                                      IsChecked="{Binding IsPrivacyProtected, UpdateSourceTrigger=PropertyChanged}"
+                                                      Command="{Binding DataContext.ToggleSettingCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                      CommandParameter="{Binding}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                            <StackPanel>
+                                                <TextBlock FontWeight="SemiBold">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding Converter="{StaticResource LocKey}">
+                                                            <Binding Path="TitleKey" />
+                                                            <Binding Source="{x:Static h:LocBridge.Service}" Path="CurrentLanguageCode" />
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                                <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding Converter="{StaticResource LocKey}">
+                                                            <Binding Path="DescriptionKey" />
+                                                            <Binding Source="{x:Static h:LocBridge.Service}" Path="CurrentLanguageCode" />
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel>
+                        <TextBlock Text="{h:Loc Privacy.DeepLinks}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Content="{h:Loc Privacy.Perm.Location}" Margin="0,0,0,8"
+                                Command="{Binding OpenWindowsPrivacyUriCommand}" CommandParameter="ms-settings:privacy-location" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Content="{h:Loc Privacy.Perm.Camera}" Margin="0,0,0,8"
+                                Command="{Binding OpenWindowsPrivacyUriCommand}" CommandParameter="ms-settings:privacy-webcam" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Content="{h:Loc Privacy.Perm.Microphone}" Margin="0,0,0,8"
+                                Command="{Binding OpenWindowsPrivacyUriCommand}" CommandParameter="ms-settings:privacy-microphone" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Content="{h:Loc Privacy.Perm.Diagnostics}"
+                                Command="{Binding OpenWindowsPrivacyUriCommand}" CommandParameter="ms-settings:privacy-feedback" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Zone 2: Browser Data Separation -->
+            <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}">
+                <StackPanel>
+                    <TextBlock Text="{h:Loc Privacy.BrowserTraces}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <Border Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningBrush}"
+                            BorderThickness="1" CornerRadius="5" Padding="10,8" Margin="0,0,0,12">
+                        <TextBlock Text="{h:Loc Privacy.PersonalWarning}" Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" FontSize="12.5" />
+                    </Border>
+                    <DataGrid ItemsSource="{Binding Browsers}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{h:Loc Common.Browser}" Binding="{Binding BrowserName}" Width="1.2*" IsReadOnly="True" />
+                            <DataGridTextColumn Header="{h:Loc Privacy.Col.Cache}" Binding="{Binding CacheBytes, Converter={StaticResource ByteSize}}" Width="180" IsReadOnly="True" />
+                            <DataGridTextColumn Header="{h:Loc Privacy.Col.Cookies}" Binding="{Binding CookiesAndSiteDataBytes, Converter={StaticResource ByteSize}}" Width="205" IsReadOnly="True" />
+                            <DataGridTextColumn Header="{h:Loc Privacy.Col.History}" Binding="{Binding HistoryBytes, Converter={StaticResource ByteSize}}" Width="165" IsReadOnly="True" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

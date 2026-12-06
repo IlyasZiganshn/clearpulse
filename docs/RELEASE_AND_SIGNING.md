@@ -1,0 +1,137 @@
+# Releasing ClearPulse
+
+Two audiences here: how a release is published to GitHub (section 1, the normal case), and how the
+build is produced locally and eventually code-signed (sections 2–4).
+
+---
+
+## 1. Publishing a release
+
+Releases are built by CI, not by hand. `.github/workflows/release.yml` runs on any tag matching
+`v*.*.*`, and does the whole job: restore, build, unit tests, self-contained publish, MSI, portable
+ZIP, checksums, manifest, and the GitHub Release with all assets attached.
+
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+That is the entire procedure. A few minutes later the release exists at
+`/releases/tag/v1.0.0`, and `/releases/latest/download/install.ps1` points at it automatically.
+
+Before tagging:
+
+1. Update [CHANGELOG.md](../CHANGELOG.md) — the workflow lifts the matching `## [1.0.0]` section
+   straight into the release notes, so the changelog *is* the announcement.
+2. Bump `VersionPrefix` in [Directory.Build.props](../Directory.Build.props). The tag and the
+   assembly version should agree; the workflow passes the tag version through explicitly, but a
+   mismatch makes local builds confusing.
+3. Optionally run the **E2E (UI automation)** workflow manually first — UI tests need an
+   interactive desktop session, so they are not part of the tag pipeline.
+
+You can also publish without a tag from the Actions tab (`Release` → *Run workflow*), supplying a
+version and an optional pre-release flag.
+
+### What gets attached
+
+| Asset | Purpose |
+| --- | --- |
+| `ClearPulse-<version>-win-x64.msi` | Installer, per-machine |
+| `ClearPulse-<version>-win-x64-portable.zip` | Portable build |
+| `SHA256SUMS.txt` | Checksums for both, verified by `install.ps1` |
+| `release-manifest.json` | Build metadata, hashes, signing state |
+| `install.ps1` | Served from the release so the one-line install link always resolves |
+
+### Related workflows
+
+- `.github/workflows/ci.yml` — on every push and pull request: build with `-warnaserror`, unit
+  tests, plus a packaging dry run that proves a release can still be built from that commit.
+- `.github/workflows/e2e.yml` — manual only, runs the pywinauto suite against a fresh publish.
+
+---
+
+## 2. Building a release locally
+
+Prerequisites: **.NET 10 SDK** and **WiX Toolset v5 CLI**
+(`dotnet tool install --global wix --version 5.0.2`, then
+`wix extension add -g WixToolset.UI.wixext/5.0.2`).
+
+```powershell
+.\scripts\release.ps1 -Version 1.0.0
+```
+
+If the tools are not on `PATH`:
+
+```powershell
+.\scripts\release.ps1 `
+  -Version 1.0.0 `
+  -DotNetExe "C:\path\to\dotnet.exe" `
+  -WixExe "C:\path\to\wix.exe"
+```
+
+Outputs in `artifacts/release/`:
+
+- `app/win-x64/` — self-contained x64 application (`ClearPulse.exe` plus the .NET 10 / WPF runtime;
+  the target machine needs no .NET installed)
+- `installer/ClearPulse-<version>-win-x64.msi` — WiX v5 MSI, per-machine, Start Menu shortcut,
+  standard uninstall entry, major-upgrade handling
+- `installer/ClearPulse-<version>-win-x64-portable.zip` — the app directory as a ZIP
+- `SHA256SUMS.txt` — lowercase SHA-256 for the MSI and the ZIP
+- `release-manifest.json` — build metadata, hashes, and signing state
+
+`-SkipTests` skips the build/test phase when you have already run it (this is what CI's packaging
+dry run uses).
+
+---
+
+## 3. Code signing
+
+The 1.0.0 build is **unsigned**, and the release notes say so. That is a deliberate, documented
+limitation rather than an oversight: an unsigned MSI with a placeholder publisher invites
+SmartScreen warnings, and the honest fix is a real certificate, not a longer disclaimer.
+
+To sign, obtain one of:
+
+- **Azure Trusted Signing** — cheapest and simplest for an individual; no hardware token.
+- **OV code-signing certificate** — identity-validated, hardware token or HSM.
+- **EV code-signing certificate** — immediate SmartScreen reputation, highest cost.
+
+Then either sign locally:
+
+```powershell
+.\scripts\release.ps1 `
+  -Version 1.0.0 `
+  -PfxPath "C:\secure\clearpulse.pfx" `
+  -PfxPassword "<password>" `
+  -TimestampUrl "http://timestamp.digicert.com"
+```
+
+or, for CI, store the certificate as repository secrets and the workflow signs automatically:
+
+| Secret | Value |
+| --- | --- |
+| `WINDOWS_CERT_PFX_BASE64` | base64 of the `.pfx` file |
+| `WINDOWS_CERT_PASSWORD` | its password |
+
+When those secrets are absent the workflow logs "No signing certificate configured; the release will
+be unsigned" and continues, so the pipeline never depends on them existing.
+
+`scripts/sign.ps1` signs `ClearPulse.exe`, the `ClearPulse.*.dll` assemblies, and the MSI, with
+RFC 3161 timestamping so signatures stay valid after the certificate expires.
+
+Verify afterwards:
+
+```powershell
+signtool.exe verify /pa /all artifacts\release\app\win-x64\ClearPulse.exe
+signtool.exe verify /pa /all artifacts\release\installer\ClearPulse-1.0.0-win-x64.msi
+Get-AuthenticodeSignature artifacts\release\app\win-x64\ClearPulse.exe
+```
+
+---
+
+## 4. After switching to a signed build
+
+- Update the SmartScreen note in the [README](../README.md#download) and the release-notes template
+  in `.github/workflows/release.yml` — both currently tell users the build is unsigned.
+- Keep publishing `SHA256SUMS.txt`. A signature covers integrity; the checksum still gives users a
+  manual verification path when they want one.

@@ -1,0 +1,59 @@
+name: E2E (UI automation)
+
+# Desktop UI automation needs an interactive Windows session, so this workflow is
+# manual-only: run it before a release, not on every push.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ui-automation:
+    name: UIA end-to-end suite
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install Python test dependencies
+        run: pip install -r tests/e2e/requirements.txt
+
+      - name: Publish self-contained build
+        shell: pwsh
+        run: |
+          dotnet publish src/ClearPulse.App/ClearPulse.App.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -o artifacts/release/app/win-x64 `
+            -p:DebugType=none -p:DebugSymbols=false
+          if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
+
+      - name: Run UI automation suite
+        shell: pwsh
+        env:
+          APP_PATH: ${{ github.workspace }}\artifacts\release\app\win-x64\ClearPulse.exe
+        run: |
+          python -m pytest tests/e2e/tests -q --timeout=180
+          if ($LASTEXITCODE -ne 0) { throw 'UI automation suite failed.' }
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: tests/e2e/artifacts/**
+          if-no-files-found: ignore
+          retention-days: 14

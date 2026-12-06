@@ -1,0 +1,90 @@
+<UserControl x:Class="ClearPulse.App.Views.PerformanceOptimizerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:h="clr-namespace:ClearPulse.App.Helpers">
+    <Grid Margin="24,20,24,18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="1*" />
+            <RowDefinition Height="12" />
+            <RowDefinition Height="1.15*" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,14">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding ResetAllDefaultsCommand}" Content="{h:Loc Perf.ResetDefaults}" Margin="0,0,8,0" />
+                <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding RefreshCommand}" Content="{h:Loc Common.Refresh}" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock x:Name="PerfTitle" Text="{h:Loc Perf.Title}" FontSize="24" FontWeight="SemiBold" />
+                <TextBlock Text="{h:Loc Perf.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Reversible Tweaks Workbench -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="14">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{h:Loc Perf.Tweaks}" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,10" />
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Tweaks}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="0,0,0,1" Padding="0,10">
+                                    <DockPanel>
+                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitchCheckBoxStyle}"
+                                                  IsChecked="{Binding IsEnabled, UpdateSourceTrigger=PropertyChanged}"
+                                                  Command="{Binding DataContext.ToggleTweakCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                  CommandParameter="{Binding}" VerticalAlignment="Center" Margin="14,0,0,0" />
+                                        <StackPanel>
+                                            <WrapPanel>
+                                                <TextBlock FontWeight="SemiBold" Margin="0,0,10,0">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding Converter="{StaticResource LocKey}">
+                                                            <Binding Path="TitleKey" />
+                                                            <Binding Source="{x:Static h:LocBridge.Service}" Path="CurrentLanguageCode" />
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                                <Border Background="{DynamicResource BgSurfaceSubtleBrush}" CornerRadius="4" Padding="6,1">
+                                                    <TextBlock Text="{Binding CurrentStateLabel}" FontSize="11" Foreground="{DynamicResource AccentPrimaryBrush}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0">
+                                                <TextBlock.Text>
+                                                    <MultiBinding Converter="{StaticResource LocKey}">
+                                                        <Binding Path="DescriptionKey" />
+                                                        <Binding Source="{x:Static h:LocBridge.Service}" Path="CurrentLanguageCode" />
+                                                    </MultiBinding>
+                                                </TextBlock.Text>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- Top Processes -->
+        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Padding="14">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource DangerButtonStyle}"
+                            Command="{Binding EndSelectedProcessCommand}" Content="{h:Loc Perf.EndProcess}" />
+                    <TextBlock Text="{h:Loc Perf.TopProcesses}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+                </DockPanel>
+                <DataGrid ItemsSource="{Binding Processes}" SelectedItem="{Binding SelectedProcess}" BorderThickness="0">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{h:Loc Common.Process}" Binding="{Binding Name}" Width="1.2*" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{h:Loc Common.Pid}" Binding="{Binding ProcessId}" Width="75" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{h:Loc Common.MemoryWorkingSet}" Binding="{Binding WorkingSetBytes, Converter={StaticResource ByteSize}}" Width="180" IsReadOnly="True" />
+                        <DataGridCheckBoxColumn Header="{h:Loc Common.Protected}" Binding="{Binding IsProtectedSystemProcess}" Width="100" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{h:Loc Common.Location}" Binding="{Binding ExecutablePath}" Width="2*" IsReadOnly="True" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

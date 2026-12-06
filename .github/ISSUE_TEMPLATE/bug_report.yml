@@ -1,0 +1,101 @@
+name: Bug report
+description: Something is broken, wrong, or unsafe in ClearPulse
+labels: ['bug', 'needs triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. For anything that looks like a *safety* problem — a file removed
+        that should have been protected, a registry change made without a backup — please use
+        [private reporting](https://github.com/IlyasZiganshn/clearpulse/security/advisories/new)
+        instead of this form.
+
+  - type: input
+    id: version
+    attributes:
+      label: ClearPulse version
+      description: Shown in Settings, or right-click `ClearPulse.exe` → Properties → Details.
+      placeholder: 1.0.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: How is it installed?
+      options:
+        - MSI installer
+        - Portable ZIP
+        - Built from source
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version and build
+      description: Run `winver` — for example "Windows 11 23H2, build 22631.4317".
+      placeholder: Windows 11 23H2, build 22631.4317
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what actually happened.
+      placeholder: |
+        I opened Disk Analyzer, selected C:\, and...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or logs
+      description: Drag images here. Logs and settings live in `%LOCALAPPDATA%\ClearPulse`.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: language
+    attributes:
+      label: UI language when it happened
+      options:
+        - English
+        - Russian
+        - Both
+    validations:
+      required: false
+
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Theme
+      options:
+        - Dark
+        - Light
+        - Both
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues for the same problem.
+          required: true
+        - label: I am on Windows 10/11 64-bit, the only supported platform.
+          required: true

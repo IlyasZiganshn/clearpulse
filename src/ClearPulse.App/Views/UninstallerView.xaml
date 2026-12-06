@@ -1,0 +1,143 @@
+<UserControl x:Class="ClearPulse.App.Views.UninstallerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:h="clr-namespace:ClearPulse.App.Helpers">
+    <Grid Margin="24,20,24,18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,14">
+            <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding RefreshCommand}"
+                    Content="{h:Loc Common.Refresh}" VerticalAlignment="Center" />
+            <StackPanel>
+                <TextBlock x:Name="UninstallerTitle" Text="{h:Loc Uninstaller.Title}" FontSize="24" FontWeight="SemiBold" />
+                <TextBlock Text="{h:Loc Uninstaller.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Filter & Search Bar -->
+        <DockPanel Grid.Row="1" Margin="0,0,0,12">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <CheckBox IsChecked="{Binding ShowSystemComponents}" Content="{h:Loc Uninstaller.ShowSystem}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <ComboBox Width="150" SelectedValue="{Binding SortBy}" SelectedValuePath="Tag" Margin="0,0,8,0" ToolTip="{h:Loc Uninstaller.SortBy}">
+                    <ComboBoxItem Content="{h:Loc Common.Name}" Tag="Name" />
+                    <ComboBoxItem Content="{h:Loc Common.Size}" Tag="Size" />
+                    <ComboBoxItem Content="{h:Loc Uninstaller.InstallDate}" Tag="Date" />
+                </ComboBox>
+                <TextBox x:Name="UninstallerSearchBox" Width="210" Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                         Tag="{h:Loc Common.Search}" ToolTip="{h:Loc Common.Search}" />
+            </StackPanel>
+
+            <Border Background="{DynamicResource BgSurfaceSubtleBrush}" CornerRadius="5" Padding="3" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource SegmentedTabStyle}" GroupName="UninstTab"
+                                 IsChecked="{Binding SelectedFilterTab, Converter={StaticResource IntEq}, ConverterParameter=0}"
+                                 Content="{h:Loc Uninstaller.Tab.All}" />
+                    <RadioButton Style="{StaticResource SegmentedTabStyle}" GroupName="UninstTab"
+                                 IsChecked="{Binding SelectedFilterTab, Converter={StaticResource IntEq}, ConverterParameter=1}"
+                                 Content="{h:Loc Uninstaller.Tab.Desktop}" />
+                    <RadioButton Style="{StaticResource SegmentedTabStyle}" GroupName="UninstTab"
+                                 IsChecked="{Binding SelectedFilterTab, Converter={StaticResource IntEq}, ConverterParameter=2}"
+                                 Content="{h:Loc Uninstaller.Tab.Store}" />
+                </StackPanel>
+            </Border>
+        </DockPanel>
+
+        <!-- Master-Detail Directory -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="320" />
+            </Grid.ColumnDefinitions>
+
+            <DataGrid x:Name="UninstallerGrid" Grid.Column="0" ItemsSource="{Binding FilteredApps}" SelectedItem="{Binding SelectedApp}">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="{h:Loc Common.Name}" Width="2.5*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Image Source="{Binding IconPath, Converter={StaticResource FileIcon}}" Width="18" Height="18" Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding DisplayName}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="{h:Loc Common.Publisher}" Binding="{Binding Publisher}" Width="1.2*" IsReadOnly="True" />
+                    <DataGridTextColumn Header="{h:Loc Common.Version}" Binding="{Binding Version}" Width="90" IsReadOnly="True" />
+                    <DataGridTextColumn Header="{h:Loc Uninstaller.InstallDate}" Binding="{Binding InstallDate}" Width="95" IsReadOnly="True" />
+                    <DataGridTextColumn Header="{h:Loc Common.Size}" Binding="{Binding EstimatedSizeBytes, Converter={StaticResource ByteSize}}" Width="85" IsReadOnly="True" />
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- Right Detail & Leftovers Panel -->
+            <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <!-- Empty-selection prompt: shown only until an application is picked -->
+                        <TextBlock Text="{h:Loc Uninstaller.SelectApplication}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedApp}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding SelectedApp.DisplayName}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   Visibility="{Binding SelectedApp, Converter={StaticResource NotNullToVis}}" />
+                        <TextBlock Text="{Binding SelectedApp.Publisher}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,10"
+                                   Visibility="{Binding SelectedApp, Converter={StaticResource NotNullToVis}}" />
+                        <TextBlock Text="{Binding SelectedApp.SourceType}" FontSize="11.5" Foreground="{DynamicResource AccentPrimaryBrush}" FontWeight="SemiBold" Margin="0,0,0,10"
+                                   Visibility="{Binding SelectedApp, Converter={StaticResource NotNullToVis}}" />
+
+                        <TextBlock Text="{h:Loc Common.Location}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Visibility="{Binding SelectedApp, Converter={StaticResource NotNullToVis}}" />
+                        <TextBlock Text="{Binding SelectedApp.InstallLocation}" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,12"
+                                   Visibility="{Binding SelectedApp, Converter={StaticResource NotNullToVis}}" />
+
+                        <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding UninstallSelectedCommand}"
+                                Content="{h:Loc Uninstaller.Uninstall}" Margin="0,0,0,8"
+                                IsEnabled="{Binding SelectedApp, Converter={StaticResource NotNullToBool}}" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding ModifySelectedCommand}"
+                                Content="{h:Loc Uninstaller.Modify}" Margin="0,0,0,8"
+                                IsEnabled="{Binding SelectedApp, Converter={StaticResource NotNullToBool}}" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding ScanLeftoversCommand}"
+                                Content="{h:Loc Uninstaller.ScanLeftovers}" Margin="0,0,0,8"
+                                IsEnabled="{Binding SelectedApp, Converter={StaticResource NotNullToBool}}" />
+                        <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding OpenInstallFolderCommand}"
+                                Content="{h:Loc Common.OpenFolder}" HorizontalAlignment="Left"
+                                IsEnabled="{Binding SelectedApp, Converter={StaticResource NotNullToBool}}" />
+                    </StackPanel>
+
+                    <!-- Leftovers Section -->
+                    <DockPanel Margin="0,14,0,0" Visibility="{Binding Leftovers.Count, Converter={StaticResource CountToVis}}">
+                        <Button DockPanel.Dock="Bottom" Style="{StaticResource DangerButtonStyle}"
+                                Command="{Binding CleanSelectedLeftoversCommand}" Content="{h:Loc Uninstaller.CleanLeftovers}" Margin="0,8,0,0" />
+                        <ListBox ItemsSource="{Binding Leftovers}" BorderThickness="1" BorderBrush="{DynamicResource BorderDefaultBrush}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="2">
+                                        <CheckBox IsChecked="{Binding IsSelected}" Margin="0,0,6,0" />
+                                        <TextBlock Text="{Binding Path}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="3" Style="{StaticResource SubtleBannerStyle}" Margin="0,10,0,0">
+            <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+        </Border>
+    </Grid>
+</UserControl>

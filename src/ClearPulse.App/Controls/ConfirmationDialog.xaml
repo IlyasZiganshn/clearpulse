@@ -1,0 +1,45 @@
+<Window x:Class="ClearPulse.App.Controls.ConfirmationDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:ClearPulse.App.Controls"
+        Width="540"
+        SizeToContent="Height"
+        MaxHeight="620"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        WindowStyle="ToolWindow"
+        Background="{DynamicResource BgAppBrush}">
+    <Border Padding="22" Background="{DynamicResource BgSurfaceBrush}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Orientation="Horizontal" Grid.Row="0" Margin="0,0,0,10">
+                <TextBlock x:Name="TitleText" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <controls:RiskBadge x:Name="RiskBadgeControl" />
+            </StackPanel>
+
+            <TextBlock x:Name="MessageText" Grid.Row="1" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12" />
+
+            <Border x:Name="BackupBanner" Grid.Row="2" Style="{StaticResource SubtleBannerStyle}" Margin="0,0,0,12" Visibility="Collapsed">
+                <TextBlock x:Name="BackupNoteText" TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource AccentPrimaryBrush}" FontWeight="Medium" />
+            </Border>
+
+            <Border x:Name="PreviewContainer" Grid.Row="3" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1" CornerRadius="4"
+                    Background="{DynamicResource BgSurfaceSubtleBrush}" MaxHeight="200" Margin="0,0,0,16" Visibility="Collapsed">
+                <ListBox x:Name="PreviewList" BorderThickness="0" Background="Transparent" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11.5"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto" Padding="6" />
+            </Border>
+
+            <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="CancelBtn" Style="{StaticResource SecondaryButtonStyle}" MinWidth="96" Margin="0,0,10,0" IsCancel="True" Click="Cancel_Click" />
+                <Button x:Name="ConfirmBtn" Style="{StaticResource PrimaryButtonStyle}" MinWidth="130" IsDefault="True" Click="Confirm_Click" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,112 @@
+<UserControl x:Class="ClearPulse.App.Views.RegistryCleanerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:ClearPulse.App.Controls"
+             xmlns:h="clr-namespace:ClearPulse.App.Helpers">
+    <Grid Margin="24,20,24,18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,12">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CancelCommand}" Content="{h:Loc Common.Cancel}"
+                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" Margin="0,0,8,0" />
+                <Button x:Name="BtnRegistryScan" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ScanCommand}" Content="{h:Loc Registry.Scan}"
+                        IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock x:Name="RegistryTitle" Text="{h:Loc Registry.Title}" FontSize="24" FontWeight="SemiBold" />
+                <TextBlock Text="{h:Loc Registry.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Conservative Safety Banner -->
+        <Border Grid.Row="1" Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningBrush}"
+                BorderThickness="1" CornerRadius="6" Padding="12,9" Margin="0,0,0,12">
+            <TextBlock Text="{h:Loc Registry.SafetyBanner}" Foreground="{DynamicResource WarningBrush}" FontWeight="Medium" TextWrapping="Wrap" />
+        </Border>
+
+        <!-- Workspace: Categories + Findings + Inspector -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="240" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                <StackPanel>
+                    <TextBlock Text="{h:Loc Registry.AuditScope}" FontWeight="SemiBold" Margin="0,0,0,10" />
+                    <CheckBox IsChecked="{Binding CheckOrphanUninstall}" Content="{h:Loc Registry.OrphanUninstall}" Margin="0,4" />
+                    <CheckBox IsChecked="{Binding CheckInvalidAppPaths}" Content="{h:Loc Registry.InvalidAppPaths}" Margin="0,4" />
+                    <CheckBox IsChecked="{Binding CheckMissingSharedDlls}" Content="{h:Loc Registry.MissingSharedDlls}" Margin="0,4" />
+                    <CheckBox IsChecked="{Binding CheckBrokenStartup}" Content="{h:Loc Registry.BrokenStartup}" Margin="0,4" />
+                    <CheckBox IsChecked="{Binding CheckDeadMui}" Content="{h:Loc Registry.DeadMui}" Margin="0,4" />
+
+                    <Separator Margin="0,14" />
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding SelectSafeOnlyCommand}" Content="{h:Loc Registry.SelectSafe}" Margin="0,0,0,6" />
+                    <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding ClearSelectionCommand}" Content="{h:Loc Registry.ClearSelection}" />
+                </StackPanel>
+            </Border>
+
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="1.7*" />
+                    <RowDefinition Height="10" />
+                    <RowDefinition Height="1*" MinHeight="145" />
+                </Grid.RowDefinitions>
+
+                <DataGrid x:Name="RegistryFindingsGrid" Grid.Row="0" ItemsSource="{Binding Findings}" SelectedItem="{Binding SelectedFinding}">
+                    <DataGrid.Columns>
+                        <DataGridCheckBoxColumn Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="42" />
+                        <DataGridTextColumn Header="{h:Loc Common.Type}" Binding="{Binding Kind}" Width="150" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{h:Loc Common.KeyPath}" Binding="{Binding FullKeyPath}" Width="*" IsReadOnly="True" />
+                        <DataGridTemplateColumn Header="{h:Loc Common.Risk}" Width="95">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <controls:RiskBadge Risk="{Binding Risk}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- Inspector -->
+                <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Padding="14">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding CopyKeyPathCommand}" Content="{h:Loc Registry.OpenRegedit}" />
+                                <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding ExcludeSelectedCommand}" Content="{h:Loc Common.Exclude}" />
+                            </StackPanel>
+                            <TextBlock Text="{h:Loc Registry.Inspector}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                        <StackPanel>
+                            <TextBlock Text="{Binding SelectedFinding.FullKeyPath}" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding SelectedFinding.CurrentData}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,4" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding SelectedFinding.Reason}" FontWeight="Medium" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Bottom Action Bar -->
+        <Border Grid.Row="3" Style="{StaticResource SubtleBannerStyle}" Margin="0,12,0,0">
+            <DockPanel>
+                <Button x:Name="BtnRegistryFix" DockPanel.Dock="Right" Style="{StaticResource PrimaryButtonStyle}"
+                        Command="{Binding FixSelectedCommand}" Content="{h:Loc Registry.FixSelected}" />
+                <StackPanel VerticalAlignment="Center">
+                    <CheckBox IsChecked="{Binding AlsoCreateRestorePoint}" Margin="0,0,0,2">
+                        <TextBlock Text="{h:Loc Registry.AlsoRestorePoint}" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <TextBlock x:Name="RegistryStatusText" Text="{Binding StatusMessage}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,189 @@
+name: Release
+
+# Tagging v1.2.3 (or running this workflow by hand) builds the self-contained app,
+# the WiX MSI and the portable ZIP, then publishes them as a GitHub Release.
+# The release assets are what the download link in the README resolves to:
+#   https://github.com/<owner>/<repo>/releases/latest/download/ClearPulse-<version>-win-x64.msi
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to build, without the leading v (for example 1.0.0)'
+        required: true
+        type: string
+      prerelease:
+        description: 'Publish as a pre-release'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    name: Build and publish
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install WiX Toolset v5
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          wix extension add -g WixToolset.UI.wixext/5.0.2
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          if ('${{ github.event_name }}' -eq 'workflow_dispatch') {
+            $version = '${{ inputs.version }}'.TrimStart('v')
+            $prerelease = '${{ inputs.prerelease }}'
+          } else {
+            $version = '${{ github.ref_name }}'.TrimStart('v')
+            $prerelease = if ('${{ github.ref_name }}' -match '-') { 'true' } else { 'false' }
+          }
+          if ($version -notmatch '^\d+\.\d+\.\d+') { throw "Unsupported version string: '$version'" }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "prerelease=$prerelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          Write-Host "Building ClearPulse $version (prerelease=$prerelease)"
+
+      - name: Restore signing material
+        id: signing
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:PFX_BASE64)) {
+            Write-Host "No signing certificate configured; the release will be unsigned."
+            "pfx_path=" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            exit 0
+          }
+          $pfxPath = Join-Path $env:RUNNER_TEMP 'signing.pfx'
+          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:PFX_BASE64))
+          "pfx_path=$pfxPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Build, test, and package
+        shell: pwsh
+        env:
+          PFX_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $wix = Join-Path $env:USERPROFILE '.dotnet\tools\wix.exe'
+          $params = @{
+            Version   = '${{ steps.version.outputs.version }}'
+            Publisher = 'Ilyas Ziganshin'
+            WixExe    = $wix
+          }
+          $pfxPath = '${{ steps.signing.outputs.pfx_path }}'
+          if (-not [string]::IsNullOrWhiteSpace($pfxPath)) {
+            $params['PfxPath'] = $pfxPath
+            $params['PfxPassword'] = $env:PFX_PASSWORD
+          }
+          & "$PWD\scripts\release.ps1" @params
+          if ($LASTEXITCODE -ne 0) { throw 'Release packaging failed.' }
+
+      - name: Verify published executable starts
+        shell: pwsh
+        run: |
+          $exe = "$PWD\artifacts\release\app\win-x64\ClearPulse.exe"
+          if (-not (Test-Path $exe)) { throw "Missing published executable: $exe" }
+          $info = (Get-Item $exe).VersionInfo
+          Write-Host "ProductName=$($info.ProductName) FileVersion=$($info.FileVersion)"
+          if ($info.ProductName -ne 'ClearPulse') { throw 'Unexpected product name in published binary.' }
+
+      - name: Extract changelog section
+        id: notes
+        shell: pwsh
+        run: |
+          $version = '${{ steps.version.outputs.version }}'
+          $changelogBody = ''
+          if (Test-Path 'CHANGELOG.md') {
+            $capture = $false
+            $collected = foreach ($line in (Get-Content 'CHANGELOG.md')) {
+              if ($line -match "^##\s+\[?v?$([regex]::Escape($version))\]?") { $capture = $true; continue }
+              if ($capture -and $line -match '^##\s+') { break }
+              if ($capture) { $line }
+            }
+            $changelogBody = (@($collected) -join "`n").Trim()
+          }
+          if ([string]::IsNullOrWhiteSpace($changelogBody)) {
+            $changelogBody = '_See the commit history for the changes in this build._'
+          }
+
+          $template = @'
+          ## ClearPulse {0}
+
+          Self-contained Windows 10/11 x64 build. No .NET runtime installation required.
+
+          | Download | What it is |
+          | --- | --- |
+          | `ClearPulse-{0}-win-x64.msi` | Installer: per-machine install in Program Files, Start Menu shortcut |
+          | `ClearPulse-{0}-win-x64-portable.zip` | Portable build: unpack anywhere and run `ClearPulse.exe` |
+          | `SHA256SUMS.txt` | Checksums for both downloads |
+
+          {1}
+
+          ### Install from PowerShell
+
+          ```powershell
+          irm https://github.com/{2}/releases/latest/download/install.ps1 | iex
+          ```
+
+          This build is not code-signed, so Windows SmartScreen may warn on first run.
+          Verify the SHA-256 checksum in `SHA256SUMS.txt` before running the installer.
+          '@
+
+          $notes = $template -f $version, $changelogBody, '${{ github.repository }}'
+          $notesPath = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          $notes | Set-Content -Path $notesPath -Encoding utf8
+          "notes_path=$notesPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = '${{ steps.version.outputs.version }}'
+          $tag = "v$version"
+          $assets = @(
+            "artifacts/release/installer/ClearPulse-$version-win-x64.msi",
+            "artifacts/release/installer/ClearPulse-$version-win-x64-portable.zip",
+            "artifacts/release/SHA256SUMS.txt",
+            "artifacts/release/release-manifest.json",
+            "install.ps1"
+          )
+          foreach ($asset in $assets) {
+            if (-not (Test-Path $asset)) { throw "Missing release asset: $asset" }
+          }
+          $prerelease = '${{ steps.version.outputs.prerelease }}'
+          $ghArgs = @(
+            'release', 'create', $tag,
+            '--title', "ClearPulse $version",
+            '--notes-file', '${{ steps.notes.outputs.notes_path }}'
+          )
+          if ($prerelease -eq 'true') { $ghArgs += '--prerelease' }
+          $ghArgs += $assets
+          gh @ghArgs
+          if ($LASTEXITCODE -ne 0) { throw 'gh release create failed.' }
+          Write-Host "Published https://github.com/${{ github.repository }}/releases/tag/$tag"

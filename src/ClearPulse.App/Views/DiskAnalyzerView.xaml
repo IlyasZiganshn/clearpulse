@@ -1,0 +1,134 @@
+<UserControl x:Class="ClearPulse.App.Views.DiskAnalyzerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:ClearPulse.App.Controls"
+             xmlns:h="clr-namespace:ClearPulse.App.Helpers">
+    <Grid Margin="24,20,24,18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="215" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <WrapPanel Grid.Row="0" HorizontalAlignment="Right" Margin="0,0,0,8">
+                <TextBlock Text="{h:Loc Disk.SelectDrive}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <ComboBox x:Name="DiskDriveCombo" Width="190" ItemsSource="{Binding AvailableRoots}" SelectedItem="{Binding SelectedDrivePath}" Margin="0,0,8,0" />
+                <Button x:Name="BtnDiskPickFolder" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding PickCustomFolderCommand}" Content="..." Margin="0,0,8,0" />
+                <Button x:Name="BtnDiskCancel" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CancelCommand}" Content="{h:Loc Common.Cancel}"
+                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" Margin="0,0,8,0" />
+                <Button x:Name="BtnDiskAnalyze" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding AnalyzeCommand}" Content="{h:Loc Disk.AnalyzeDrive}"
+                        IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
+            </WrapPanel>
+            <StackPanel Grid.Row="1">
+                <TextBlock x:Name="DiskTitle" Text="{h:Loc Disk.Title}" FontSize="24" FontWeight="SemiBold" />
+                <TextBlock Text="{h:Loc Disk.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Breadcrumb & Status -->
+        <Border Grid.Row="1" Style="{StaticResource SubtleBannerStyle}" Margin="0,0,0,10">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButtonStyle}" Command="{Binding UpOneLevelCommand}" Content="{h:Loc Disk.UpOneLevel}" />
+                <TextBlock Text="{Binding CurrentFolderPath}" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Border>
+
+        <!-- Interactive Treemap + File Type Distribution -->
+        <Grid Grid.Row="2" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="260" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Padding="6">
+                <controls:TreemapControl RootNode="{Binding CurrentNode}" NodeClicked="Treemap_NodeClicked" />
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Padding="14">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{h:Loc Disk.Distribution}" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding Distribution}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,4">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding SizeBytes, Converter={StaticResource ByteSize}}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="{Binding CategoryKey}" FontSize="12" FontWeight="Medium" />
+                                    </DockPanel>
+                                    <ProgressBar Value="{Binding Percentage, Mode=OneWay}" Maximum="100" Height="5" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- Lower Breakdown Tabs -->
+        <DockPanel Grid.Row="3">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <TextBlock x:Name="DiskStatusText" DockPanel.Dock="Right" Text="{Binding StatusMessage}" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                <Border Background="{DynamicResource BgSurfaceSubtleBrush}" CornerRadius="5" Padding="3" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Style="{StaticResource SegmentedTabStyle}" GroupName="DiskTab"
+                                     IsChecked="{Binding SelectedViewTab, Converter={StaticResource IntEq}, ConverterParameter=0}"
+                                     Content="{h:Loc Disk.Tab.Folders}" />
+                        <RadioButton Style="{StaticResource SegmentedTabStyle}" GroupName="DiskTab"
+                                     IsChecked="{Binding SelectedViewTab, Converter={StaticResource IntEq}, ConverterParameter=1}"
+                                     Content="{h:Loc Disk.Tab.Largest}" />
+                    </StackPanel>
+                </Border>
+            </DockPanel>
+
+            <Grid>
+                <DataGrid ItemsSource="{Binding CurrentChildren}" SelectedItem="{Binding SelectedRow}"
+                          MouseDoubleClick="FolderGrid_MouseDoubleClick"
+                          Visibility="{Binding SelectedViewTab, Converter={StaticResource IntEqToVis}, ConverterParameter=0}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{h:Loc Common.Name}" Binding="{Binding Name}" Width="1.8*" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{h:Loc Common.Size}" Binding="{Binding SizeBytes, Converter={StaticResource ByteSize}}" Width="110" IsReadOnly="True" />
+                        <DataGridTextColumn Header="%" Binding="{Binding PercentageOfParent, StringFormat={}{0:0.1}%}" Width="75" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{h:Loc Disk.Files}" Binding="{Binding FileCount, StringFormat={}{0:N0}}" Width="90" IsReadOnly="True" />
+                    </DataGrid.Columns>
+                    <DataGrid.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="{h:Loc Common.OpenFolder}" Command="{Binding OpenInExplorerCommand}" />
+                            <MenuItem Header="{h:Loc Disk.SendToRecycle}" Command="{Binding SendToRecycleBinCommand}" />
+                        </ContextMenu>
+                    </DataGrid.ContextMenu>
+                </DataGrid>
+
+                <DataGrid ItemsSource="{Binding LargestFiles}" SelectedItem="{Binding SelectedRow}">
+                    <DataGrid.Style>
+                        <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedViewTab}" Value="1">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.Style>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{h:Loc Common.Name}" Binding="{Binding Name}" Width="1.2*" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{h:Loc Common.Size}" Binding="{Binding SizeBytes, Converter={StaticResource ByteSize}}" Width="110" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{h:Loc Common.Location}" Binding="{Binding FullPath}" Width="2.4*" IsReadOnly="True" />
+                    </DataGrid.Columns>
+                    <DataGrid.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="{h:Loc Common.OpenFolder}" Command="{Binding OpenInExplorerCommand}" />
+                            <MenuItem Header="{h:Loc Disk.SendToRecycle}" Command="{Binding SendToRecycleBinCommand}" />
+                        </ContextMenu>
+                    </DataGrid.ContextMenu>
+                </DataGrid>
+            </Grid>
+        </DockPanel>
+    </Grid>
+</UserControl>

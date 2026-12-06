@@ -1,0 +1,57 @@
+name: Feature request
+description: Suggest a module, a cleanup category, or an improvement
+labels: ['enhancement', 'needs triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Suggestions are welcome. Two things worth knowing first: ClearPulse deliberately ships a
+        narrow set of cleanup categories, and any registry write must be backed up first — a request
+        that would make either of those looser needs a good reason behind it.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the situation, not the solution.
+      placeholder: After a Windows update my disk fills with...
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like ClearPulse to do
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you have tried
+      description: Other tools, manual steps, or workarounds.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of the app?
+      options:
+        - Quick Clean
+        - Health Check
+        - Custom Cleanup
+        - Registry Cleaner
+        - Uninstaller
+        - Startup Manager
+        - Privacy Sweeper
+        - Disk Analyzer
+        - Duplicate Finder
+        - Performance Optimizer
+        - Maintenance
+        - System Information
+        - Backup & Restore
+        - Settings / UI
+        - New module
+    validations:
+      required: true

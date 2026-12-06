@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Platforms>AnyCPU;x64</Platforms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="10.0.0" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ClearPulse.Core\ClearPulse.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Localization\Strings.en-US.json">
+      <WithCulture>false</WithCulture>
+      <LogicalName>ClearPulse.Infrastructure.Localization.Strings.en-US.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Localization\Strings.ru-RU.json">
+      <WithCulture>false</WithCulture>
+      <LogicalName>ClearPulse.Infrastructure.Localization.Strings.ru-RU.json</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+</Project>

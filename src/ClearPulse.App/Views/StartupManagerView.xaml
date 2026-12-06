@@ -1,0 +1,71 @@
+<UserControl x:Class="ClearPulse.App.Views.StartupManagerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:h="clr-namespace:ClearPulse.App.Helpers">
+    <Grid Margin="24,20,24,18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,14">
+            <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding RefreshCommand}"
+                    Content="{h:Loc Common.Refresh}" VerticalAlignment="Center" />
+            <StackPanel>
+                <TextBlock x:Name="StartupTitle" Text="{h:Loc Startup.Title}" FontSize="24" FontWeight="SemiBold" />
+                <TextBlock Text="{h:Loc Startup.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+        </DockPanel>
+
+        <DockPanel Grid.Row="1" Margin="0,0,0,12">
+            <TextBox DockPanel.Dock="Right" Width="230" Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="{h:Loc Common.Search}" />
+            <Border Background="{DynamicResource BgSurfaceSubtleBrush}" CornerRadius="5" Padding="3" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource SegmentedTabStyle}" GroupName="StartupTab"
+                                 IsChecked="{Binding SelectedTab, Converter={StaticResource IntEq}, ConverterParameter=0}"
+                                 Content="{h:Loc Startup.Tab.All}" />
+                    <RadioButton Style="{StaticResource SegmentedTabStyle}" GroupName="StartupTab"
+                                 IsChecked="{Binding SelectedTab, Converter={StaticResource IntEq}, ConverterParameter=1}"
+                                 Content="{h:Loc Startup.Tab.Apps}" />
+                    <RadioButton Style="{StaticResource SegmentedTabStyle}" GroupName="StartupTab"
+                                 IsChecked="{Binding SelectedTab, Converter={StaticResource IntEq}, ConverterParameter=2}"
+                                 Content="{h:Loc Startup.Tab.Tasks}" />
+                </StackPanel>
+            </Border>
+        </DockPanel>
+
+        <DataGrid x:Name="StartupGrid" Grid.Row="2" ItemsSource="{Binding FilteredEntries}" SelectedItem="{Binding SelectedEntry}">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="{h:Loc Common.Status}" Width="86">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox Style="{StaticResource ToggleSwitchCheckBoxStyle}"
+                                      IsEnabled="{Binding CanToggle}"
+                                      IsChecked="{Binding IsEnabled, UpdateSourceTrigger=PropertyChanged}"
+                                      Command="{Binding DataContext.ToggleEntryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                      CommandParameter="{Binding}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="{h:Loc Common.Name}" Binding="{Binding Name}" Width="1.2*" IsReadOnly="True" />
+                <DataGridTextColumn Header="{h:Loc Common.Publisher}" Binding="{Binding Publisher}" Width="1*" IsReadOnly="True" />
+                <DataGridTextColumn Header="{h:Loc Startup.Impact}" Binding="{Binding Impact}" Width="105" IsReadOnly="True" />
+                <DataGridTextColumn Header="{h:Loc Startup.Source}" Binding="{Binding LocationLabel}" Width="140" IsReadOnly="True" />
+                <DataGridTextColumn Header="{h:Loc Startup.Command}" Binding="{Binding Command}" Width="1.8*" IsReadOnly="True" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <Border Grid.Row="3" Style="{StaticResource SubtleBannerStyle}" Margin="0,12,0,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding OpenLocationCommand}" Content="{h:Loc Common.OpenFolder}" Margin="0,0,8,0" />
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding RestoreOriginalCommand}" Content="{h:Loc Startup.RestoreOriginal}" />
+                </StackPanel>
+                <TextBlock x:Name="StartupStatusText" Text="{Binding StatusMessage}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

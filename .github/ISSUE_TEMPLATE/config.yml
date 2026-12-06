@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security issue
+    url: https://github.com/IlyasZiganshn/clearpulse/security/advisories/new
+    about: Anything that could make ClearPulse delete or modify something it should have refused.
+  - name: Download the latest release
+    url: https://github.com/IlyasZiganshn/clearpulse/releases/latest
+    about: Installer, portable ZIP, checksums and release notes.
+  - name: Read the safety model
+    url: https://github.com/IlyasZiganshn/clearpulse/blob/main/docs/SAFETY.md
+    about: What ClearPulse will and will not touch, and how each guarantee is enforced.
