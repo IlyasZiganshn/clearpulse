@@ -60,16 +60,29 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0,0,0">
-                    <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding MarkAllExceptNewestCommand}" Content="{h:Loc Duplicate.Helper.KeepNewest}" HorizontalContentAlignment="Left" />
-                    <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding MarkAllExceptOldestCommand}" Content="{h:Loc Duplicate.Helper.KeepOldest}" HorizontalContentAlignment="Left" />
-                    <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding ClearSelectionCommand}" Content="{h:Loc Duplicate.Helper.Clear}" HorizontalContentAlignment="Left" />
+                    <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding MarkAllExceptNewestCommand}" Content="{h:Loc Duplicate.Helper.KeepNewest}" HorizontalContentAlignment="Left"
+                            IsEnabled="{Binding Groups.Count, Converter={StaticResource CountGtZero}}" />
+                    <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding MarkAllExceptOldestCommand}" Content="{h:Loc Duplicate.Helper.KeepOldest}" HorizontalContentAlignment="Left"
+                            IsEnabled="{Binding Groups.Count, Converter={StaticResource CountGtZero}}" />
+                    <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding ClearSelectionCommand}" Content="{h:Loc Duplicate.Helper.Clear}" HorizontalContentAlignment="Left"
+                            IsEnabled="{Binding Groups.Count, Converter={StaticResource CountGtZero}}" />
                 </StackPanel>
             </Grid>
         </Border>
 
         <!-- Grouped Matches -->
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{Binding Groups}">
+        <Grid Grid.Row="2">
+            <Border Style="{StaticResource CardBorderStyle}" Padding="28" VerticalAlignment="Center"
+                    Visibility="{Binding Groups.Count, Converter={StaticResource CountToVisInvert}}">
+                <StackPanel MaxWidth="500" HorizontalAlignment="Center">
+                    <TextBlock Text="{h:Loc Duplicate.Title}" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    <TextBlock Text="{h:Loc Duplicate.ZeroAutoRule}" Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0" />
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding Groups.Count, Converter={StaticResource CountToVis}}">
+                <ItemsControl ItemsSource="{Binding Groups}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Border Style="{StaticResource CardBorderStyle}" Padding="12" Margin="0,0,0,10">
@@ -107,13 +120,15 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-        </ScrollViewer>
+            </ScrollViewer>
+        </Grid>
 
         <!-- Bottom Action Bar -->
         <Border Grid.Row="3" Style="{StaticResource SubtleBannerStyle}" Margin="0,12,0,0">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource DangerButtonStyle}"
-                        Command="{Binding DeleteSelectedCommand}" Content="{h:Loc Duplicate.DeleteSelected}" />
+                        Command="{Binding DeleteSelectedCommand}" Content="{h:Loc Duplicate.DeleteSelected}"
+                        IsEnabled="{Binding Groups.Count, Converter={StaticResource CountGtZero}}" />
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="{Binding SelectionSummary}" FontWeight="SemiBold" />
                     <TextBlock x:Name="DuplicateStatusText" Text="{Binding StatusMessage}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />

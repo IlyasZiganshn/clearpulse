@@ -185,6 +185,7 @@
   "Registry.AuditScope": "Audit Scope",
   "Registry.SelectSafe": "Select Safe Items Only",
   "Registry.ClearSelection": "Clear Selection",
+  "Registry.InspectorEmpty": "Select a finding above to inspect its registry key, stored value, and audit reason.",
 
   "Uninstaller.Title": "Software Uninstaller",
   "Uninstaller.Subtitle": "Manage desktop Win32, MSI, and Microsoft Store applications with leftover detection.",
@@ -219,6 +220,7 @@
   "Disk.Files": "Files",
   "Disk.UpOneLevel": "Up One Level",
   "Disk.SendToRecycle": "Move to Recycle Bin",
+  "Disk.EmptyHint": "Choose a drive or folder above and click Analyze Drive to inspect space usage, file types, and largest files.",
 
   "Duplicate.Title": "Duplicate Finder",
   "Duplicate.Subtitle": "Exact byte-size + SHA-256 duplicate detection. Files are never auto-selected for deletion.",
@@ -309,6 +311,8 @@
   "Backup.ClearLogs": "Clear Logs",
   "Backup.Col.Created": "Created (UTC)",
   "Backup.Col.Time": "Time (UTC)",
+  "Backup.Empty.Registry": "No registry backups yet. A verified .reg snapshot is created automatically before any Registry Cleaner fix.",
+  "Backup.Empty.RestorePoints": "No System Restore points found on this drive.",
 
   "Settings.Title": "Settings",
   "Settings.Subtitle": "Configure language, theme, exclusions, cleanup thresholds, and application behavior.",

@@ -47,6 +47,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _elevation = elevation;
 
         _nav.Navigated += (_, section) => ActivateSection(section);
+        _loc.PropertyChanged += (_, _) => OnPropertyChanged(nameof(LanguageBadge));
         ActivateSection(NavigationSection.Dashboard);
     }
 

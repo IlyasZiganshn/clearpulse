@@ -28,8 +28,8 @@
                 </Style>
             </Border.Style>
             <StackPanel HorizontalAlignment="Center">
-                <Border Width="64" Height="64" CornerRadius="32" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center" Margin="0,0,0,16">
-                    <Path Width="30" Height="30" Stretch="Uniform" Fill="{DynamicResource AccentPrimaryBrush}"
+                <Border Width="56" Height="56" CornerRadius="28" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center" Margin="0,0,0,16">
+                    <Path Width="28" Height="28" Stretch="Uniform" Fill="{DynamicResource AccentTextBrush}"
                           Data="M12,2 L4,5 V11 C4,16.5 7.4,21.4 12,23 C16.6,21.4 20,16.5 20,11 V5 L12,2 Z M10,16 L6.5,12.5 L7.9,11.1 L10,13.2 L16.1,7.1 L17.5,8.5 L10,16 Z" />
                 </Border>
                 <TextBlock Text="{h:Loc Health.Title}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" />
@@ -106,7 +106,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,12,12">
+                                <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,12,12" MinHeight="136">
                                     <DockPanel>
                                         <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
                                             <CheckBox IsChecked="{Binding IsSelected}" Content="{h:Loc Common.Selected}" VerticalAlignment="Center"
@@ -149,8 +149,14 @@
                                 </MultiBinding>
                             </TextBlock.Text>
                         </TextBlock>
-                        <ListBox x:Name="HealthDetailList" ItemsSource="{Binding InspectedPillar.DetailLines}" BorderThickness="0" Background="Transparent"
-                                 FontSize="12" ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+                        <Grid>
+                            <TextBlock Text="{h:Loc Health.ProtectedNote}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontSize="12" TextWrapping="Wrap" Margin="4,8,4,0"
+                                       Visibility="{Binding InspectedPillar.DetailLines.Count, Converter={StaticResource CountToVisInvert}}" />
+                            <ListBox x:Name="HealthDetailList" ItemsSource="{Binding InspectedPillar.DetailLines}" BorderThickness="0" Background="Transparent"
+                                     FontSize="12" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     Visibility="{Binding InspectedPillar.DetailLines.Count, Converter={StaticResource CountToVis}}" />
+                        </Grid>
                     </DockPanel>
                 </Border>
             </Grid>
@@ -177,7 +183,11 @@
                 </Style>
             </Border.Style>
             <StackPanel HorizontalAlignment="Center">
-                <TextBlock Text="{h:Loc Health.CompletedTitle}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource AccentPrimaryBrush}" />
+                <Border Width="56" Height="56" CornerRadius="28" Background="{DynamicResource SuccessSoftBrush}" HorizontalAlignment="Center" Margin="0,0,0,14">
+                    <Path Width="24" Height="24" Stretch="Uniform" Fill="{DynamicResource AccentTextBrush}"
+                          Data="M9.6,17.2 L4.8,12.4 L3.4,13.8 L9.6,20 L20.6,9 L19.2,7.6 Z" />
+                </Border>
+                <TextBlock Text="{h:Loc Health.CompletedTitle}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" />
                 <TextBlock Text="{Binding CompletedSummary}" FontSize="14" Margin="0,8,0,20" HorizontalAlignment="Center" />
                 <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding StartScanCommand}" Content="{h:Loc Health.Rescan}" HorizontalAlignment="Center" />
             </StackPanel>

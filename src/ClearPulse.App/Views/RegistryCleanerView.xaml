@@ -48,8 +48,10 @@
                     <CheckBox IsChecked="{Binding CheckDeadMui}" Content="{h:Loc Registry.DeadMui}" Margin="0,4" />
 
                     <Separator Margin="0,14" />
-                    <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding SelectSafeOnlyCommand}" Content="{h:Loc Registry.SelectSafe}" Margin="0,0,0,6" />
-                    <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding ClearSelectionCommand}" Content="{h:Loc Registry.ClearSelection}" />
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding SelectSafeOnlyCommand}" Content="{h:Loc Registry.SelectSafe}"
+                            IsEnabled="{Binding Findings.Count, Converter={StaticResource CountGtZero}}" Margin="0,0,0,6" />
+                    <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding ClearSelectionCommand}" Content="{h:Loc Registry.ClearSelection}"
+                            IsEnabled="{Binding Findings.Count, Converter={StaticResource CountGtZero}}" />
                 </StackPanel>
             </Border>
 
@@ -60,36 +62,50 @@
                     <RowDefinition Height="1*" MinHeight="145" />
                 </Grid.RowDefinitions>
 
-                <DataGrid x:Name="RegistryFindingsGrid" Grid.Row="0" ItemsSource="{Binding Findings}" SelectedItem="{Binding SelectedFinding}">
-                    <DataGrid.Columns>
-                        <DataGridCheckBoxColumn Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="42" />
-                        <DataGridTextColumn Header="{h:Loc Common.Type}" Binding="{Binding Kind}" Width="150" IsReadOnly="True" />
-                        <DataGridTextColumn Header="{h:Loc Common.KeyPath}" Binding="{Binding FullKeyPath}" Width="*" IsReadOnly="True" />
-                        <DataGridTemplateColumn Header="{h:Loc Common.Risk}" Width="95">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <controls:RiskBadge Risk="{Binding Risk}" />
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-                    </DataGrid.Columns>
-                </DataGrid>
+                <Grid Grid.Row="0">
+                    <DataGrid x:Name="RegistryFindingsGrid" ItemsSource="{Binding Findings}" SelectedItem="{Binding SelectedFinding}">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="42" />
+                            <DataGridTextColumn Header="{h:Loc Common.Type}" Binding="{Binding Kind}" Width="150" IsReadOnly="True" />
+                            <DataGridTextColumn Header="{h:Loc Common.KeyPath}" Binding="{Binding FullKeyPath}" Width="*" IsReadOnly="True" />
+                            <DataGridTemplateColumn Header="{h:Loc Common.Risk}" Width="95">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <controls:RiskBadge Risk="{Binding Risk}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="{h:Loc Registry.NoFindings}" Foreground="{DynamicResource TextSecondaryBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="24"
+                               Visibility="{Binding Findings.Count, Converter={StaticResource CountToVisInvert}}" />
+                </Grid>
 
                 <!-- Inspector -->
                 <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Padding="14">
                     <DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding CopyKeyPathCommand}" Content="{h:Loc Registry.OpenRegedit}" />
-                                <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding ExcludeSelectedCommand}" Content="{h:Loc Common.Exclude}" />
+                                <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CopyKeyPathCommand}" Content="{h:Loc Registry.OpenRegedit}"
+                                        Padding="10,4" MinHeight="26" FontSize="12" Margin="0,0,6,0"
+                                        IsEnabled="{Binding SelectedFinding, Converter={StaticResource NotNullToBool}}" />
+                                <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding ExcludeSelectedCommand}" Content="{h:Loc Common.Exclude}"
+                                        Padding="10,4" MinHeight="26" FontSize="12"
+                                        IsEnabled="{Binding SelectedFinding, Converter={StaticResource NotNullToBool}}" />
                             </StackPanel>
                             <TextBlock Text="{h:Loc Registry.Inspector}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
-                        <StackPanel>
-                            <TextBlock Text="{Binding SelectedFinding.FullKeyPath}" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="12" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding SelectedFinding.CurrentData}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,4" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding SelectedFinding.Reason}" FontWeight="Medium" TextWrapping="Wrap" />
-                        </StackPanel>
+                        <Grid>
+                            <TextBlock Text="{h:Loc Registry.InspectorEmpty}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"
+                                       TextWrapping="Wrap" VerticalAlignment="Center"
+                                       Visibility="{Binding SelectedFinding, Converter={StaticResource NullToVis}}" />
+                            <StackPanel Visibility="{Binding SelectedFinding, Converter={StaticResource NotNullToVis}}">
+                                <TextBlock Text="{Binding SelectedFinding.FullKeyPath}" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding SelectedFinding.CurrentData}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,4" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding SelectedFinding.Reason}" FontWeight="Medium" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
                     </DockPanel>
                 </Border>
             </Grid>
@@ -99,7 +115,8 @@
         <Border Grid.Row="3" Style="{StaticResource SubtleBannerStyle}" Margin="0,12,0,0">
             <DockPanel>
                 <Button x:Name="BtnRegistryFix" DockPanel.Dock="Right" Style="{StaticResource PrimaryButtonStyle}"
-                        Command="{Binding FixSelectedCommand}" Content="{h:Loc Registry.FixSelected}" />
+                        Command="{Binding FixSelectedCommand}" Content="{h:Loc Registry.FixSelected}"
+                        IsEnabled="{Binding Findings.Count, Converter={StaticResource CountGtZero}}" />
                 <StackPanel VerticalAlignment="Center">
                     <CheckBox IsChecked="{Binding AlsoCreateRestorePoint}" Margin="0,0,0,2">
                         <TextBlock Text="{h:Loc Registry.AlsoRestorePoint}" TextWrapping="Wrap" />

@@ -8,7 +8,8 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         WindowStyle="ToolWindow"
-        Background="{DynamicResource BgAppBrush}">
+        Background="{DynamicResource BgAppBrush}"
+        TextElement.Foreground="{DynamicResource TextPrimaryBrush}">
     <Border Padding="22" Background="{DynamicResource BgSurfaceBrush}">
         <Grid>
             <Grid.RowDefinitions>
@@ -27,7 +28,7 @@
             <TextBlock x:Name="MessageText" Grid.Row="1" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12" />
 
             <Border x:Name="BackupBanner" Grid.Row="2" Style="{StaticResource SubtleBannerStyle}" Margin="0,0,0,12" Visibility="Collapsed">
-                <TextBlock x:Name="BackupNoteText" TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource AccentPrimaryBrush}" FontWeight="Medium" />
+                <TextBlock x:Name="BackupNoteText" TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource AccentTextBrush}" FontWeight="Medium" />
             </Border>
 
             <Border x:Name="PreviewContainer" Grid.Row="3" BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1" CornerRadius="4"

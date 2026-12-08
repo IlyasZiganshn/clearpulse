@@ -4,6 +4,23 @@ All notable changes to ClearPulse are documented here. This project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.1] - 2026-12-08
+
+UI/UX polish and accessibility improvements across Light and Dark themes.
+
+### Changed
+
+- Refined Light and Dark theme surface/accent tokens (`#238636` primary button fill in dark mode with `#FFFFFF` text for WCAG >= 4.5:1 contrast, plus dedicated `AccentTextBrush` for inline text and icons).
+- Redesigned disabled states for primary/secondary buttons, added custom 16×16 Fluent `CheckBox` templates for clean dark-mode rendering, slim 9px themed scrollbars, tabular numerals, hover/selection `DataGridRow` styling, and `AppFocusVisual` keyboard focus rings.
+- Compacted sidebar navigation (`236px` width, `29px` row height) and Dashboard card grid so all 15 navigation sections, hero actions, telemetry cards, and quick actions fit cleanly at `1000×660`.
+- Upgraded empty states, button/action enabling guards, and layout polish across Quick Clean, Health Check, Disk Analyzer, Registry Cleaner, Duplicate Finder, Performance Optimizer, and Backup & Restore, with complete EN/RU parity (4 new localization keys).
+
+### Fixed
+
+- Fixed top-bar language badge (`EN` / `RU`) synchronization when switching languages at runtime.
+- Fixed Light-theme primary button label contrast caused by an un-scoped global `TextBlock` foreground override.
+- Fixed mixed decimal formatting on the Dashboard CPU & Memory summary card by formatting percentages with invariant decimal points alongside memory units.
+
 ## [1.0.0] - 2026-12-06
 
 First public release.
@@ -43,4 +60,5 @@ First public release.
   ZIP with no registry footprint.
 - `SHA256SUMS.txt` published with every release; `install.ps1` verifies it before installing.
 
+[1.0.1]: https://github.com/IlyasZiganshn/clearpulse/releases/tag/v1.0.1
 [1.0.0]: https://github.com/IlyasZiganshn/clearpulse/releases/tag/v1.0.0

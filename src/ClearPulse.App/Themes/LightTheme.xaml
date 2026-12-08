@@ -16,6 +16,7 @@
     <Color x:Key="AccentPrimaryColor">#107C41</Color>
     <Color x:Key="AccentHoverColor">#0D6836</Color>
     <Color x:Key="AccentPressedColor">#0A542B</Color>
+    <Color x:Key="AccentTextColor">#107C41</Color>
     <Color x:Key="AccentSoftColor">#E6F4EC</Color>
 
     <Color x:Key="SuccessColor">#107C41</Color>
@@ -42,6 +43,7 @@
     <SolidColorBrush x:Key="AccentPrimaryBrush" Color="{StaticResource AccentPrimaryColor}" />
     <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}" />
     <SolidColorBrush x:Key="AccentPressedBrush" Color="{StaticResource AccentPressedColor}" />
+    <SolidColorBrush x:Key="AccentTextBrush" Color="{StaticResource AccentTextColor}" />
     <SolidColorBrush x:Key="AccentSoftBrush" Color="{StaticResource AccentSoftColor}" />
 
     <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />

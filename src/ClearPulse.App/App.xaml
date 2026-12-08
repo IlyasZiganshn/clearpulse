@@ -28,6 +28,7 @@
             <conv:CountToVisibilityConverter x:Key="CountToVisInvert" Invert="True" />
             <conv:CountGreaterThanZeroToBoolConverter x:Key="CountGtZero" />
             <conv:NotNullToVisibilityConverter x:Key="NotNullToVis" />
+            <conv:NotNullToVisibilityConverter x:Key="NullToVis" Invert="True" />
             <conv:NotNullToBoolConverter x:Key="NotNullToBool" />
             <conv:LocKeyMultiConverter x:Key="LocKey" />
 

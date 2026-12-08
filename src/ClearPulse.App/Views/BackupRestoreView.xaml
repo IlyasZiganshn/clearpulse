@@ -11,24 +11,25 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" Margin="0,0,0,14">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <WrapPanel Grid.Row="0" HorizontalAlignment="Right" Margin="0,0,0,8">
-                <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding OpenBackupsFolderCommand}" Content="{h:Loc Backup.OpenBackupsFolder}" Margin="0,0,8,0" />
-                <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding OpenSystemProtectionCommand}" Content="{h:Loc Backup.OpenSystemProtection}" Margin="0,0,8,0" />
-                <Button x:Name="BtnCreateRestorePoint" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CreateRestorePointCommand}" Content="{h:Loc Backup.CreateRestorePoint}" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" Margin="0,0,8,0" />
-                <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding RefreshCommand}" Content="{h:Loc Common.Refresh}" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
-            </WrapPanel>
-            <StackPanel Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
                 <TextBlock x:Name="BackupTitle" Text="{h:Loc Backup.Title}" FontSize="24" FontWeight="SemiBold" />
                 <TextBlock Text="{h:Loc Backup.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
             </StackPanel>
+            <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="16,0,0,0">
+                <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding OpenBackupsFolderCommand}" Content="{h:Loc Backup.OpenBackupsFolder}" Margin="0,0,8,4" />
+                <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding OpenSystemProtectionCommand}" Content="{h:Loc Backup.OpenSystemProtection}" Margin="0,0,8,4" />
+                <Button x:Name="BtnCreateRestorePoint" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CreateRestorePointCommand}" Content="{h:Loc Backup.CreateRestorePoint}" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" Margin="0,0,8,4" />
+                <Button Style="{StaticResource PrimaryButtonStyle}" Command="{Binding RefreshCommand}" Content="{h:Loc Common.Refresh}" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" Margin="0,0,0,4" />
+            </WrapPanel>
         </Grid>
 
         <DockPanel Grid.Row="1" Margin="0,0,0,12">
-            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButtonStyle}" Command="{Binding ClearLogsCommand}" Content="{h:Loc Backup.ClearLogs}" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButtonStyle}" Command="{Binding ClearLogsCommand}" Content="{h:Loc Backup.ClearLogs}"
+                    Visibility="{Binding SelectedTab, Converter={StaticResource IntEqToVis}, ConverterParameter=1}" />
             <Border Background="{DynamicResource BgSurfaceSubtleBrush}" CornerRadius="5" Padding="3" HorizontalAlignment="Left">
                 <StackPanel Orientation="Horizontal">
                     <RadioButton Style="{StaticResource SegmentedTabStyle}" GroupName="BackupTab"
@@ -46,35 +47,39 @@
 
         <Grid Grid.Row="2">
             <!-- Registry Backups -->
-            <DataGrid ItemsSource="{Binding RegistryBackups}"
-                      Visibility="{Binding SelectedTab, Converter={StaticResource IntEqToVis}, ConverterParameter=0}">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="{h:Loc Backup.Col.Created}" Binding="{Binding CreatedAtUtc, StringFormat={}{0:u}}" Width="150" IsReadOnly="True" />
-                    <DataGridTextColumn Header="{h:Loc Common.Summary}" Binding="{Binding Title}" Width="1.4*" MinWidth="150" IsReadOnly="True" />
-                    <DataGridTextColumn Header="{h:Loc Common.Size}" Binding="{Binding FileSizeBytes, Converter={StaticResource ByteSize}}" Width="90" IsReadOnly="True" />
-                    <DataGridCheckBoxColumn Header="{h:Loc Common.Verified}" Binding="{Binding IsVerified}" Width="130" IsReadOnly="True" />
-                    <DataGridCheckBoxColumn Header="{h:Loc Common.Restored}" Binding="{Binding IsRestored}" Width="150" IsReadOnly="True" />
-                    <DataGridTemplateColumn Header="{h:Loc Common.Actions}" Width="170">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Style="{StaticResource SecondaryButtonStyle}" Padding="8,3" MinHeight="24" Margin="0,0,6,0"
-                                            Command="{Binding DataContext.RestoreBackupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}" Content="{h:Loc Common.Restore}" />
-                                    <Button Style="{StaticResource GhostButtonStyle}" Padding="8,3"
-                                            Command="{Binding DataContext.DeleteBackupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}" Content="{h:Loc Common.Delete}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                </DataGrid.Columns>
-            </DataGrid>
+            <Grid Visibility="{Binding SelectedTab, Converter={StaticResource IntEqToVis}, ConverterParameter=0}">
+                <DataGrid ItemsSource="{Binding RegistryBackups}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{h:Loc Backup.Col.Created}" Binding="{Binding CreatedAtUtc, StringFormat={}{0:u}}" Width="150" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{h:Loc Common.Summary}" Binding="{Binding Title}" Width="1.4*" MinWidth="150" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{h:Loc Common.Size}" Binding="{Binding FileSizeBytes, Converter={StaticResource ByteSize}}" Width="90" IsReadOnly="True" />
+                        <DataGridCheckBoxColumn Header="{h:Loc Common.Verified}" Binding="{Binding IsVerified}" Width="130" IsReadOnly="True" />
+                        <DataGridCheckBoxColumn Header="{h:Loc Common.Restored}" Binding="{Binding IsRestored}" Width="150" IsReadOnly="True" />
+                        <DataGridTemplateColumn Header="{h:Loc Common.Actions}" Width="170">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Style="{StaticResource SecondaryButtonStyle}" Padding="8,3" MinHeight="24" Margin="0,0,6,0"
+                                                Command="{Binding DataContext.RestoreBackupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" Content="{h:Loc Common.Restore}" />
+                                        <Button Style="{StaticResource GhostButtonStyle}" Padding="8,3"
+                                                Command="{Binding DataContext.DeleteBackupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" Content="{h:Loc Common.Delete}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Text="{h:Loc Backup.Empty.Registry}" Foreground="{DynamicResource TextSecondaryBrush}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460" TextAlignment="Center" Margin="24"
+                           Visibility="{Binding RegistryBackups.Count, Converter={StaticResource CountToVisInvert}}" />
+            </Grid>
 
             <!-- Operation Logs -->
-            <DataGrid ItemsSource="{Binding Logs}">
-                <DataGrid.Style>
-                    <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+            <Grid>
+                <Grid.Style>
+                    <Style TargetType="Grid">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding SelectedTab}" Value="1">
@@ -82,21 +87,26 @@
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </DataGrid.Style>
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="{h:Loc Backup.Col.Time}" Binding="{Binding TimestampUtc, StringFormat={}{0:u}}" Width="165" IsReadOnly="True" />
-                    <DataGridTextColumn Header="{h:Loc Common.Module}" Binding="{Binding Module}" Width="110" IsReadOnly="True" />
-                    <DataGridTextColumn Header="{h:Loc Common.Action}" Binding="{Binding Action}" Width="140" IsReadOnly="True" />
-                    <DataGridTextColumn Header="{h:Loc Common.Summary}" Binding="{Binding Summary}" Width="*" IsReadOnly="True" />
-                    <DataGridTextColumn Header="{h:Loc Common.Size}" Binding="{Binding BytesAffected, Converter={StaticResource ByteSize}}" Width="95" IsReadOnly="True" />
-                    <DataGridCheckBoxColumn Header="OK" Binding="{Binding Success}" Width="55" IsReadOnly="True" />
-                </DataGrid.Columns>
-            </DataGrid>
+                </Grid.Style>
+                <DataGrid ItemsSource="{Binding Logs}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{h:Loc Backup.Col.Time}" Binding="{Binding TimestampUtc, StringFormat={}{0:u}}" Width="165" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{h:Loc Common.Module}" Binding="{Binding Module}" Width="110" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{h:Loc Common.Action}" Binding="{Binding Action}" Width="140" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{h:Loc Common.Summary}" Binding="{Binding Summary}" Width="*" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{h:Loc Common.Size}" Binding="{Binding BytesAffected, Converter={StaticResource ByteSize}}" Width="95" IsReadOnly="True" />
+                        <DataGridCheckBoxColumn Header="OK" Binding="{Binding Success}" Width="55" IsReadOnly="True" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Text="{h:Loc Dashboard.NoActivity}" Foreground="{DynamicResource TextSecondaryBrush}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="24"
+                           Visibility="{Binding Logs.Count, Converter={StaticResource CountToVisInvert}}" />
+            </Grid>
 
             <!-- System Restore Points -->
-            <DataGrid ItemsSource="{Binding RestorePoints}">
-                <DataGrid.Style>
-                    <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+            <Grid>
+                <Grid.Style>
+                    <Style TargetType="Grid">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding SelectedTab}" Value="2">
@@ -104,17 +114,23 @@
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </DataGrid.Style>
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="{h:Loc Common.Sequence}" Binding="{Binding SequenceNumber}" Width="75" IsReadOnly="True" />
-                    <DataGridTextColumn Header="{h:Loc Common.Description}" Binding="{Binding Description}" Width="*" IsReadOnly="True" />
-                    <DataGridTextColumn Header="{h:Loc Common.Type}" Binding="{Binding RestorePointType}" Width="160" IsReadOnly="True" />
-                    <DataGridTextColumn Header="{h:Loc Backup.Col.Created}" Binding="{Binding CreatedAtUtc, StringFormat={}{0:u}}" Width="165" IsReadOnly="True" />
-                </DataGrid.Columns>
-            </DataGrid>
+                </Grid.Style>
+                <DataGrid ItemsSource="{Binding RestorePoints}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{h:Loc Common.Sequence}" Binding="{Binding SequenceNumber}" Width="75" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{h:Loc Common.Description}" Binding="{Binding Description}" Width="*" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{h:Loc Common.Type}" Binding="{Binding RestorePointType}" Width="160" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{h:Loc Backup.Col.Created}" Binding="{Binding CreatedAtUtc, StringFormat={}{0:u}}" Width="165" IsReadOnly="True" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Text="{h:Loc Backup.Empty.RestorePoints}" Foreground="{DynamicResource TextSecondaryBrush}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24"
+                           Visibility="{Binding RestorePoints.Count, Converter={StaticResource CountToVisInvert}}" />
+            </Grid>
         </Grid>
 
-        <Border Grid.Row="3" Style="{StaticResource SubtleBannerStyle}" Margin="0,10,0,0">
+        <Border Grid.Row="3" Style="{StaticResource SubtleBannerStyle}" Margin="0,10,0,0"
+                Visibility="{Binding StatusMessage, Converter={StaticResource NotEmptyToVis}}">
             <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
         </Border>
     </Grid>

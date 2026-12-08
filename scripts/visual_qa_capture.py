@@ -65,10 +65,37 @@ def seed_settings(local_appdata: str, theme: str, lang: str) -> None:
 
 def capture(win, path: str) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    img = win.capture_as_image()
-    if img.mode != "RGB":
-        img = img.convert("RGB")
+    try:
+        img = win.capture_as_image()
+        if img.mode != "RGB":
+            img = img.convert("RGB")
+        img.save(path)
+        return
+    except Exception:
+        pass
+
+    import win32gui
+    import win32ui
+    from PIL import Image
+
+    hwnd = win.handle
+    left, top, right, bottom = win32gui.GetWindowRect(hwnd)
+    w, h = max(1, right - left), max(1, bottom - top)
+    hwnd_dc = win32gui.GetWindowDC(hwnd)
+    mfc_dc = win32ui.CreateDCFromHandle(hwnd_dc)
+    save_dc = mfc_dc.CreateCompatibleDC()
+    bmp = win32ui.CreateBitmap()
+    bmp.CreateCompatibleBitmap(mfc_dc, w, h)
+    save_dc.SelectObject(bmp)
+    user32.PrintWindow(hwnd, save_dc.GetSafeHdc(), 2)
+    bmp_info = bmp.GetInfo()
+    bmp_str = bmp.GetBitmapBits(True)
+    img = Image.frombuffer("RGB", (bmp_info["bmWidth"], bmp_info["bmHeight"]), bmp_str, "raw", "BGRX", 0, 1)
     img.save(path)
+    win32gui.DeleteObject(bmp.GetHandle())
+    save_dc.DeleteDC()
+    mfc_dc.DeleteDC()
+    win32gui.ReleaseDC(hwnd, hwnd_dc)
 
 
 def main() -> int:

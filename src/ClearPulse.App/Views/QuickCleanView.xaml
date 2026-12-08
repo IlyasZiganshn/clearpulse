@@ -38,30 +38,48 @@
         <Grid Grid.Row="1">
 
             <!-- 1. Idle / welcome -->
-            <Border Style="{StaticResource CardBorderStyle}" Padding="30" VerticalAlignment="Center"
+            <Border Style="{StaticResource CardBorderStyle}" Padding="32" VerticalAlignment="Center"
                     Visibility="{Binding IsIdle, Converter={StaticResource BoolToVis}}">
-                <StackPanel MaxWidth="520" HorizontalAlignment="Center">
-                    <Border Width="58" Height="58" CornerRadius="29" HorizontalAlignment="Center"
+                <StackPanel MaxWidth="620" HorizontalAlignment="Center">
+                    <Border Width="54" Height="54" CornerRadius="27" HorizontalAlignment="Center"
                             Background="{DynamicResource AccentSoftBrush}">
-                        <Path Width="28" Height="28" Stretch="Uniform" Margin="15"
-                              Fill="{DynamicResource AccentPrimaryBrush}"
-                              Data="M12,2 L13.7,6.6 L18.3,8.3 L13.7,10 L12,14.6 L10.3,10 L5.7,8.3 L10.3,6.6 Z M19,13 L19.9,15.5 L22.4,16.4 L19.9,17.3 L19,19.8 L18.1,17.3 L15.6,16.4 L18.1,15.5 Z" />
+                        <Path Width="26" Height="26" Stretch="Uniform" Margin="14"
+                              Fill="{DynamicResource AccentTextBrush}"
+                              Data="M3,6 H19 V8 H3 Z M3,11 H13 V13 H3 Z M3,16 H10 V18 H3 Z M14.6,14.4 L18,17.8 L22.2,12.4 L23.6,13.6 L18.1,20.5 L13.2,15.6 Z" />
                     </Border>
 
-                    <TextBlock Text="{h:Loc QuickClean.Idle.Title}" FontSize="19" FontWeight="SemiBold"
+                    <TextBlock Text="{h:Loc QuickClean.Idle.Title}" FontSize="20" FontWeight="SemiBold"
                                HorizontalAlignment="Center" Margin="0,16,0,8" />
                     <TextBlock Text="{h:Loc QuickClean.Idle.Body}" TextWrapping="Wrap" TextAlignment="Center"
-                               LineHeight="20" Foreground="{DynamicResource TextSecondaryBrush}" />
+                               LineHeight="20" Foreground="{DynamicResource TextSecondaryBrush}" MaxWidth="520" />
 
                     <Button x:Name="BtnQuickCleanScan" Style="{StaticResource PrimaryButtonStyle}"
                             AutomationProperties.AutomationId="BtnQuickCleanScan"
                             Command="{Binding ScanCommand}" Content="{h:Loc QuickClean.Scan}"
-                            FontSize="14" Padding="28,0" Height="42" MinWidth="190"
+                            FontSize="14" Padding="28,0" Height="42" MinWidth="200"
                             HorizontalAlignment="Center" Margin="0,20,0,0" />
 
-                    <TextBlock Text="{h:Loc QuickClean.Idle.Hint}" FontSize="11.5" TextWrapping="Wrap"
-                               TextAlignment="Center" Margin="0,14,0,0"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <Border Margin="0,22,0,0" Padding="14,12" CornerRadius="6"
+                            Background="{DynamicResource BgSurfaceSubtleBrush}"
+                            BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{h:Loc Health.Pillar.Temp}" FontWeight="SemiBold" FontSize="12.5" />
+                                <TextBlock Text="{h:Loc QuickClean.Idle.Hint}" FontSize="11.5" TextWrapping="Wrap"
+                                           Margin="0,3,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="{h:Loc Health.Pillar.Browser}" FontWeight="SemiBold" FontSize="12.5" />
+                                <TextBlock Text="{h:Loc Health.ProtectedNote}" FontSize="11.5" TextWrapping="Wrap"
+                                           Margin="0,3,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
                 </StackPanel>
             </Border>
 
@@ -206,7 +224,7 @@
                     <Border Width="58" Height="58" CornerRadius="29" HorizontalAlignment="Center"
                             Background="{DynamicResource SuccessSoftBrush}">
                         <Path Width="26" Height="26" Stretch="Uniform" Margin="16"
-                              Fill="{DynamicResource SuccessBrush}"
+                              Fill="{DynamicResource AccentTextBrush}"
                               Data="M9.6,17.2 L4.8,12.4 L3.4,13.8 L9.6,20 L20.6,9 L19.2,7.6 Z" />
                     </Border>
 

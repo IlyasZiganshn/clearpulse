@@ -1,22 +1,23 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- ClearPulse Dark Theme Tokens -->
-    <Color x:Key="BgAppColor">#181A1F</Color>
-    <Color x:Key="BgSidebarColor">#1E2127</Color>
-    <Color x:Key="BgSurfaceColor">#23272F</Color>
-    <Color x:Key="BgSurfaceSubtleColor">#2A2F3A</Color>
-    <Color x:Key="BgHoverColor">#2E3440</Color>
-    <Color x:Key="BorderDefaultColor">#343A46</Color>
-    <Color x:Key="BorderStrongColor">#4A5262</Color>
+    <Color x:Key="BgAppColor">#131519</Color>
+    <Color x:Key="BgSidebarColor">#181B21</Color>
+    <Color x:Key="BgSurfaceColor">#1E2229</Color>
+    <Color x:Key="BgSurfaceSubtleColor">#252A33</Color>
+    <Color x:Key="BgHoverColor">#2C323D</Color>
+    <Color x:Key="BorderDefaultColor">#2E3440</Color>
+    <Color x:Key="BorderStrongColor">#464F60</Color>
 
     <Color x:Key="TextPrimaryColor">#F0F3F6</Color>
-    <Color x:Key="TextSecondaryColor">#A0AAB8</Color>
+    <Color x:Key="TextSecondaryColor">#9BA5B4</Color>
     <Color x:Key="TextDisabledColor">#5E6775</Color>
 
-    <Color x:Key="AccentPrimaryColor">#2EA043</Color>
-    <Color x:Key="AccentHoverColor">#3FB950</Color>
-    <Color x:Key="AccentPressedColor">#238636</Color>
-    <Color x:Key="AccentSoftColor">#163322</Color>
+    <Color x:Key="AccentPrimaryColor">#238636</Color>
+    <Color x:Key="AccentHoverColor">#2EA043</Color>
+    <Color x:Key="AccentPressedColor">#196C2E</Color>
+    <Color x:Key="AccentTextColor">#3FB950</Color>
+    <Color x:Key="AccentSoftColor">#152E20</Color>
 
     <Color x:Key="SuccessColor">#3FB950</Color>
     <Color x:Key="SuccessSoftColor">#163322</Color>
@@ -42,6 +43,7 @@
     <SolidColorBrush x:Key="AccentPrimaryBrush" Color="{StaticResource AccentPrimaryColor}" />
     <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}" />
     <SolidColorBrush x:Key="AccentPressedBrush" Color="{StaticResource AccentPressedColor}" />
+    <SolidColorBrush x:Key="AccentTextBrush" Color="{StaticResource AccentTextColor}" />
     <SolidColorBrush x:Key="AccentSoftBrush" Color="{StaticResource AccentSoftColor}" />
 
     <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />

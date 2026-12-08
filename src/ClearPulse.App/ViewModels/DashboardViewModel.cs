@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using ClearPulse.App.Services;
 using ClearPulse.Core.Helpers;
 using ClearPulse.Core.Interfaces;
@@ -20,7 +21,7 @@ public sealed partial class DashboardViewModel : ObservableObject, IActivatableV
     private readonly INavigationService _nav;
 
     [ObservableProperty] private bool _isLoading;
-    [ObservableProperty] private string _windowsLabel = "...";
+    [ObservableProperty] private string _windowsLabel = string.Empty;
     [ObservableProperty] private string _heroHeadline = string.Empty;
     [ObservableProperty] private bool _hasAttentionItems;
     [ObservableProperty] private string _systemDriveTitle = "C:\\";
@@ -56,6 +57,9 @@ public sealed partial class DashboardViewModel : ObservableObject, IActivatableV
         _nav = nav;
 
         _loc.PropertyChanged += (_, _) => RefreshTimestampsAndLabels();
+        _heroHeadline = _loc["Dashboard.Hero.Ready"];
+        _windowsLabel = $"{Environment.OSVersion.VersionString}";
+        RefreshTimestampsAndLabels();
     }
 
     public async Task OnActivatedAsync() => await RefreshAsync();
@@ -68,12 +72,12 @@ public sealed partial class DashboardViewModel : ObservableObject, IActivatableV
         try
         {
             var snapTask = _sysInfo.GetSnapshotAsync();
+            var historyTask = _history.GetRecentAsync(6);
             var appsTask = _uninstaller.GetInstalledApplicationsAsync();
             var startupTask = _startup.GetStartupEntriesAsync();
-            var historyTask = _history.GetRecentAsync(6);
             var quickTempTask = _cleanup.AnalyzeAsync(["win_temp", "explorer_cache"]);
 
-            await Task.WhenAll(snapTask, appsTask, startupTask, historyTask, quickTempTask);
+            await Task.WhenAll(snapTask, historyTask);
 
             var snap = snapTask.Result;
             WindowsLabel = $"{snap.WindowsEdition} {snap.WindowsDisplayVersion} (Build {snap.WindowsBuild})";
@@ -92,7 +96,15 @@ public sealed partial class DashboardViewModel : ObservableObject, IActivatableV
             CpuPercent = Math.Round(snap.CpuUsagePercent, 1);
             var usedRam = snap.TotalRamBytes - snap.AvailableRamBytes;
             RamPercent = snap.TotalRamBytes > 0 ? Math.Round((double)usedRam / snap.TotalRamBytes * 100.0, 1) : 0;
-            CpuRamSummary = $"CPU {CpuPercent:0.#}% · RAM {ByteSizeFormatter.Format(usedRam, _loc.CurrentLanguageCode)} / {ByteSizeFormatter.Format(snap.TotalRamBytes, _loc.CurrentLanguageCode)}";
+            CpuRamSummary = $"{string.Create(CultureInfo.InvariantCulture, $"CPU {CpuPercent:0.#}%")} · RAM {ByteSizeFormatter.Format(usedRam, _loc.CurrentLanguageCode)} / {ByteSizeFormatter.Format(snap.TotalRamBytes, _loc.CurrentLanguageCode)}";
+
+            RecentActivity.Clear();
+            foreach (var entry in historyTask.Result)
+                RecentActivity.Add(entry);
+
+            RefreshTimestampsAndLabels();
+
+            await Task.WhenAll(appsTask, startupTask, quickTempTask);
 
             InstalledAppsText = _loc.Format("Dashboard.InstalledCount", appsTask.Result.Count);
             var activeStartup = startupTask.Result.Count(s => s.IsEnabled);
@@ -103,12 +115,6 @@ public sealed partial class DashboardViewModel : ObservableObject, IActivatableV
             HeroHeadline = tempBytes > 1024 * 1024
                 ? _loc.Format("Dashboard.Hero.Attention", ByteSizeFormatter.Format(tempBytes, _loc.CurrentLanguageCode))
                 : _loc["Dashboard.Hero.Clean"];
-
-            RecentActivity.Clear();
-            foreach (var entry in historyTask.Result)
-                RecentActivity.Add(entry);
-
-            RefreshTimestampsAndLabels();
         }
         catch
         {

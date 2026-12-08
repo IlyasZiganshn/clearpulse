@@ -157,8 +157,13 @@ public sealed class CountGreaterThanZeroToBoolConverter : IValueConverter
 
 public sealed class NotNullToVisibilityConverter : IValueConverter
 {
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is not null ? Visibility.Visible : Visibility.Collapsed;
+    public bool Invert { get; set; }
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var hasValue = value is not null;
+        if (Invert) hasValue = !hasValue;
+        return hasValue ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();

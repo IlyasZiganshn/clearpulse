@@ -11,12 +11,16 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" Margin="0,0,0,12">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <WrapPanel Grid.Row="0" HorizontalAlignment="Right" Margin="0,0,0,8">
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock x:Name="DiskTitle" Text="{h:Loc Disk.Title}" FontSize="24" FontWeight="SemiBold" />
+                <TextBlock Text="{h:Loc Disk.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+            <WrapPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="16,0,0,0">
                 <TextBlock Text="{h:Loc Disk.SelectDrive}" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <ComboBox x:Name="DiskDriveCombo" Width="190" ItemsSource="{Binding AvailableRoots}" SelectedItem="{Binding SelectedDrivePath}" Margin="0,0,8,0" />
                 <Button x:Name="BtnDiskPickFolder" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding PickCustomFolderCommand}" Content="..." Margin="0,0,8,0" />
@@ -25,14 +29,28 @@
                 <Button x:Name="BtnDiskAnalyze" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding AnalyzeCommand}" Content="{h:Loc Disk.AnalyzeDrive}"
                         IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
             </WrapPanel>
-            <StackPanel Grid.Row="1">
-                <TextBlock x:Name="DiskTitle" Text="{h:Loc Disk.Title}" FontSize="24" FontWeight="SemiBold" />
-                <TextBlock Text="{h:Loc Disk.Subtitle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
-            </StackPanel>
         </Grid>
 
+        <!-- Empty state before first scan -->
+        <Border Grid.Row="1" Grid.RowSpan="3" Style="{StaticResource CardBorderStyle}" Padding="32" VerticalAlignment="Center"
+                Visibility="{Binding CurrentNode, Converter={StaticResource NullToVis}}">
+            <StackPanel MaxWidth="500" HorizontalAlignment="Center">
+                <Border Width="52" Height="52" CornerRadius="26" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center" Margin="0,0,0,14">
+                    <Path Width="24" Height="24" Stretch="Uniform" Fill="{DynamicResource AccentTextBrush}"
+                          Data="M11,2 V22 C5.93,21.5 2,17.21 2,12 C2,6.79 5.93,2.5 11,2 Z M13,2 V11 H22 C21.53,6.25 17.75,2.47 13,2 Z M13,13 V22 C17.75,21.53 21.53,17.75 22,13 H13 Z" />
+                </Border>
+                <TextBlock Text="{h:Loc Disk.Title}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                <TextBlock Text="{h:Loc Disk.EmptyHint}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
+                           TextAlignment="Center" Margin="0,8,0,0" />
+                <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+                           HorizontalAlignment="Center" Margin="0,12,0,0"
+                           Visibility="{Binding StatusMessage, Converter={StaticResource NotEmptyToVis}}" />
+            </StackPanel>
+        </Border>
+
         <!-- Breadcrumb & Status -->
-        <Border Grid.Row="1" Style="{StaticResource SubtleBannerStyle}" Margin="0,0,0,10">
+        <Border Grid.Row="1" Style="{StaticResource SubtleBannerStyle}" Margin="0,0,0,10"
+                Visibility="{Binding CurrentNode, Converter={StaticResource NotNullToVis}}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource GhostButtonStyle}" Command="{Binding UpOneLevelCommand}" Content="{h:Loc Disk.UpOneLevel}" />
                 <TextBlock Text="{Binding CurrentFolderPath}" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -40,7 +58,7 @@
         </Border>
 
         <!-- Interactive Treemap + File Type Distribution -->
-        <Grid Grid.Row="2" Margin="0,0,0,12">
+        <Grid Grid.Row="2" Margin="0,0,0,12" Visibility="{Binding CurrentNode, Converter={StaticResource NotNullToVis}}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="12" />
@@ -72,7 +90,7 @@
         </Grid>
 
         <!-- Lower Breakdown Tabs -->
-        <DockPanel Grid.Row="3">
+        <DockPanel Grid.Row="3" Visibility="{Binding CurrentNode, Converter={StaticResource NotNullToVis}}">
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                 <TextBlock x:Name="DiskStatusText" DockPanel.Dock="Right" Text="{Binding StatusMessage}" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
                 <Border Background="{DynamicResource BgSurfaceSubtleBrush}" CornerRadius="5" Padding="3" HorizontalAlignment="Left">
