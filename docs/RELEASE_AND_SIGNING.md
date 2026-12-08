@@ -11,21 +11,36 @@ Releases are built by CI, not by hand. `.github/workflows/release.yml` runs on a
 `v*.*.*`, and does the whole job: restore, build, unit tests, self-contained publish, MSI, portable
 ZIP, checksums, manifest, and the GitHub Release with all assets attached.
 
+### First-time setup: create the repository
+
+`scripts/publish.ps1` does the one-time work — creates the repository on GitHub, applies the
+description and topics, pushes `main`, and pushes the version tag that starts the first build:
+
 ```powershell
-git tag v1.0.0
-git push origin v1.0.0
+gh auth login          # once, if you have not already
+.\scripts\publish.ps1  # creates github.com/IlyasZiganshn/clearpulse and releases 1.0.0
 ```
 
-That is the entire procedure. A few minutes later the release exists at
-`/releases/tag/v1.0.0`, and `/releases/latest/download/install.ps1` points at it automatically.
+It refuses to run if the working tree is dirty, if you are not on `main`, or if the version in
+`Directory.Build.props` and `CHANGELOG.md` does not match the one being tagged — those three checks
+are what keep a published release from disagreeing with its own source.
+
+### Every release after that
+
+```powershell
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+That is the entire procedure. A few minutes later the release exists at `/releases/tag/v1.1.0`, and
+`/releases/latest/download/install.ps1` points at it automatically.
 
 Before tagging:
 
-1. Update [CHANGELOG.md](../CHANGELOG.md) — the workflow lifts the matching `## [1.0.0]` section
+1. Update [CHANGELOG.md](../CHANGELOG.md) — the workflow lifts the matching `## [1.1.0]` section
    straight into the release notes, so the changelog *is* the announcement.
-2. Bump `VersionPrefix` in [Directory.Build.props](../Directory.Build.props). The tag and the
-   assembly version should agree; the workflow passes the tag version through explicitly, but a
-   mismatch makes local builds confusing.
+2. Bump `VersionPrefix` in [Directory.Build.props](../Directory.Build.props), and update the version
+   numbers in the README download table if they are spelled out there.
 3. Optionally run the **E2E (UI automation)** workflow manually first — UI tests need an
    interactive desktop session, so they are not part of the tag pipeline.
 

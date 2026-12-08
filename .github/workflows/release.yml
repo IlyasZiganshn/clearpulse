@@ -120,7 +120,7 @@ jobs:
           $changelogBody = ''
           if (Test-Path 'CHANGELOG.md') {
             $capture = $false
-            $collected = foreach ($line in (Get-Content 'CHANGELOG.md')) {
+            $collected = foreach ($line in (Get-Content 'CHANGELOG.md' -Encoding utf8)) {
               if ($line -match "^##\s+\[?v?$([regex]::Escape($version))\]?") { $capture = $true; continue }
               if ($capture -and $line -match '^##\s+') { break }
               if ($capture) { $line }
@@ -132,29 +132,34 @@ jobs:
           }
 
           $template = @'
-          ## ClearPulse {0}
+          ## ClearPulse {{VERSION}}
 
           Self-contained Windows 10/11 x64 build. No .NET runtime installation required.
 
           | Download | What it is |
           | --- | --- |
-          | `ClearPulse-{0}-win-x64.msi` | Installer: per-machine install in Program Files, Start Menu shortcut |
-          | `ClearPulse-{0}-win-x64-portable.zip` | Portable build: unpack anywhere and run `ClearPulse.exe` |
+          | `ClearPulse-{{VERSION}}-win-x64.msi` | Installer: per-machine install in Program Files, Start Menu shortcut |
+          | `ClearPulse-{{VERSION}}-win-x64-portable.zip` | Portable build: unpack anywhere and run `ClearPulse.exe` |
           | `SHA256SUMS.txt` | Checksums for both downloads |
 
-          {1}
+          {{NOTES}}
 
           ### Install from PowerShell
 
           ```powershell
-          irm https://github.com/{2}/releases/latest/download/install.ps1 | iex
+          irm https://github.com/{{REPOSITORY}}/releases/latest/download/install.ps1 | iex
           ```
 
           This build is not code-signed, so Windows SmartScreen may warn on first run.
           Verify the SHA-256 checksum in `SHA256SUMS.txt` before running the installer.
           '@
 
-          $notes = $template -f $version, $changelogBody, '${{ github.repository }}'
+          # Placeholder substitution rather than -f formatting: changelog prose can legitimately
+          # contain braces, which would make a format string throw.
+          $notes = $template.
+            Replace('{{VERSION}}', $version).
+            Replace('{{NOTES}}', $changelogBody).
+            Replace('{{REPOSITORY}}', '${{ github.repository }}')
           $notesPath = Join-Path $env:RUNNER_TEMP 'release-notes.md'
           $notes | Set-Content -Path $notesPath -Encoding utf8
           "notes_path=$notesPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append

@@ -127,7 +127,7 @@ function Assert-Checksum([string]$FilePath, [string]$ChecksumUrl) {
     $expected = ($entry -split '\s+')[0].ToLowerInvariant()
     $actual = (Get-FileHash -Path $FilePath -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($actual -ne $expected) {
-        throw "Checksum mismatch for ${fileName} — the download is corrupt or has been tampered with.`n  expected: $expected`n  actual:   $actual"
+        throw "Checksum mismatch for ${fileName} - the download is corrupt or has been tampered with.`n  expected: $expected`n  actual:   $actual"
     }
     Write-Host "    SHA-256 verified: $actual" -ForegroundColor Green
     Remove-Item $checksumFile -Force -ErrorAction SilentlyContinue
@@ -185,14 +185,16 @@ if (-not $Force) {
     Write-Host ""
     Write-Host "  ClearPulse $versionNumber" -ForegroundColor White
     if ($Portable) {
-        Write-Host "  Installs to: $InstallDir (portable — no installer, no registry entries)"
+        Write-Host "  Installs to: $InstallDir (portable - no installer, no registry entries)"
     } else {
         Write-Host "  Installs to: $env:ProgramFiles\ClearPulse (per-machine MSI)"
     }
     Write-Host "  Download:    $assetName"
     Write-Host ""
     $answer = Read-Host "Continue? [Y/n]"
-    if ($answer -and $answer.Trim().ToLowerInvariant() -notin @("y", "yes", "д", "да")) {
+    # Cancel only on an explicit no. Enter, "y", or anything else not starting with n proceeds,
+    # which keeps the prompt behaving the same regardless of the user's keyboard layout.
+    if ($answer -and $answer.Trim() -match '^(n|no)$') {
         Write-Host "Cancelled."
         return
     }

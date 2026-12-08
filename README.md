@@ -43,7 +43,7 @@ or add `-Portable` for a per-user install that needs no elevation:
 | File | Size | What it is |
 | --- | --- | --- |
 | `ClearPulse-1.0.0-win-x64.msi` | ~52 MB | Installer. Per-machine install in `Program Files`, Start Menu shortcut, normal uninstall entry. |
-| `ClearPulse-1.0.0-win-x64-portable.zip` | ~60 MB | Portable. Unpack anywhere, run `ClearPulse.exe`, no registry footprint. |
+| `ClearPulse-1.0.0-win-x64-portable.zip` | ~64 MB | Portable. Unpack anywhere, run `ClearPulse.exe`, no registry footprint. |
 | `SHA256SUMS.txt` | 1 KB | Checksums for both files above. |
 
 Verify a download before running it:
@@ -59,6 +59,10 @@ Get-FileHash .\ClearPulse-1.0.0-win-x64.msi -Algorithm SHA256
 
 **Requirements:** Windows 10 (1809+) or Windows 11, 64-bit. Administrator rights are requested only
 for operations that need them (per-machine install, registry changes, system restore points).
+
+The one-line install above downloads a script and runs it, so it needs PowerShell. If your security
+policy blocks that, either use the explicit download below or run the script's actions by hand — it
+only downloads the MSI, checks its SHA-256 against `SHA256SUMS.txt`, and runs `msiexec`.
 
 ---
 
