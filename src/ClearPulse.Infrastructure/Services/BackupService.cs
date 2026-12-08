@@ -249,6 +249,8 @@ public sealed class BackupService : IBackupService
             }
             catch (ManagementException mex)
             {
+                if (mex.ErrorCode == ManagementStatus.NotFound)
+                    return (false, "Windows System Restore is not available on this edition or configuration (WMI SystemRestore NotFound).");
                 return (false, $"WMI SystemRestore error ({mex.ErrorCode}): {mex.Message}");
             }
             catch (Exception ex)

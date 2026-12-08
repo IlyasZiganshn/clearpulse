@@ -566,12 +566,14 @@ public sealed class ClearPulseTests
                 var logs = await history.GetRecentAsync(10);
                 Assert.Contains(logs, l => l.Module == "Backup & Restore" && l.Action == "Create Restore Point");
 
-                // Verify structured outcome: either a new point actually appears or Windows cooldown/disabled is reported accurately
+                // Verify structured outcome: either a new point actually appears or Windows cooldown/disabled/unavailable is reported accurately
                 Assert.True(
                     res.Success ||
                     res.Message.Contains("cooldown", StringComparison.OrdinalIgnoreCase) ||
                     res.Message.Contains("1058") ||
-                    res.Message.Contains("disabled", StringComparison.OrdinalIgnoreCase),
+                    res.Message.Contains("disabled", StringComparison.OrdinalIgnoreCase) ||
+                    res.Message.Contains("not available", StringComparison.OrdinalIgnoreCase) ||
+                    res.Message.Contains("NotFound", StringComparison.OrdinalIgnoreCase),
                     $"Unexpected restore point failure: {res.Message}");
 
                 if (res.Success)
