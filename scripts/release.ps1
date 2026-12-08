@@ -58,11 +58,16 @@ if (Test-Path $releaseRoot) {
 }
 New-Item -ItemType Directory -Force -Path $publishDir, $installerDir | Out-Null
 
+$numericVersion = ($Version -split '[-+]')[0]
+if ($numericVersion -notmatch '^\d+\.\d+\.\d+$') {
+    throw "Unsupported version prefix in '$Version' (expected major.minor.build[-prerelease])."
+}
+
 $msbuildProps = @(
     "-p:Version=$Version",
-    "-p:VersionPrefix=$Version",
-    "-p:AssemblyVersion=$Version.0",
-    "-p:FileVersion=$Version.0",
+    "-p:VersionPrefix=$numericVersion",
+    "-p:AssemblyVersion=$numericVersion.0",
+    "-p:FileVersion=$numericVersion.0",
     "-p:InformationalVersion=$Version",
     "-p:Company=$Publisher",
     "-p:Authors=$Publisher",
@@ -123,7 +128,7 @@ if (-not ($wixExts -match "WixToolset\.UI\.wixext")) {
 & $WixExe build $wxsPath `
     -arch x64 `
     -ext WixToolset.UI.wixext `
-    -d "ProductVersion=$Version" `
+    -d "ProductVersion=$numericVersion" `
     -d "PublisherName=$Publisher" `
     -d "PublishDir=$publishDir" `
     -d "IconPath=$iconPath" `
