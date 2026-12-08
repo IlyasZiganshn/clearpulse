@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Package Name="ClearPulse"
+           Manufacturer="$(var.PublisherName)"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="9A6E7D4B-2F1E-4C8A-B3D5-81E9C4F7A210"
+           Scope="perMachine"
+           Language="1033">
+
+    <SummaryInformation Description="ClearPulse Windows System Maintenance &amp; Optimization Utility"
+                        Manufacturer="$(var.PublisherName)" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed."
+                  Schedule="afterInstallInitialize" />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="ClearPulseIcon" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="ClearPulseIcon" />
+    <Property Id="ARPCOMMENTS" Value="Windows Maintenance, Cleanup &amp; Optimization Utility" />
+    <Property Id="ARPNOREPAIR" Value="yes" />
+
+    <ui:WixUI Id="WixUI_FeatureTree" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicensePath)" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="ClearPulse" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ClearPulseMenuFolder" Name="ClearPulse" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder" />
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.PublishDir)\**" />
+    </ComponentGroup>
+
+    <ComponentGroup Id="StartMenuShortcuts" Directory="ClearPulseMenuFolder">
+      <Component Id="StartMenuShortcutComp" Guid="4B8F12D9-6E3A-47F2-9D1C-5C2A8E3F0101">
+        <Shortcut Id="ClearPulseStartShortcut"
+                  Name="ClearPulse"
+                  Description="Windows System Maintenance &amp; Optimization Utility"
+                  Target="[INSTALLFOLDER]ClearPulse.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="ClearPulseIcon" />
+        <RemoveFolder Id="RemoveClearPulseMenuFolder" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\ClearPulse\Installer" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="DesktopShortcuts" Directory="DesktopFolder">
+      <Component Id="DesktopShortcutComp" Guid="7C9E21A4-8B4D-42E1-A6F3-9D1B7E4C0202">
+        <Shortcut Id="ClearPulseDesktopShortcut"
+                  Name="ClearPulse"
+                  Description="Windows System Maintenance &amp; Optimization Utility"
+                  Target="[INSTALLFOLDER]ClearPulse.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="ClearPulseIcon" />
+        <RegistryValue Root="HKCU" Key="Software\ClearPulse\Installer" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="MainApplication"
+             Title="ClearPulse Application"
+             Description="Installs ClearPulse self-contained x64 application files and Start Menu shortcut. User settings and registry backups in %LocalAppData%\ClearPulse are preserved."
+             Level="1"
+             ConfigurableDirectory="INSTALLFOLDER"
+             AllowAbsent="no">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentGroupRef Id="StartMenuShortcuts" />
+    </Feature>
+
+    <Feature Id="DesktopShortcutFeature"
+             Title="Desktop Shortcut"
+             Description="Creates a ClearPulse shortcut on the Desktop."
+             Level="1">
+      <ComponentGroupRef Id="DesktopShortcuts" />
+    </Feature>
+
+  </Package>
+</Wix>
