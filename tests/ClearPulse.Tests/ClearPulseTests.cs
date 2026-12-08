@@ -594,6 +594,211 @@ public sealed class ClearPulseTests
         }
     }
 
+    [Fact]
+    public async Task FileOperationService_MoveToRecycleBin_And_DeletePermanent_HandleFilesReadOnlyAndDirectories()
+    {
+        var tempRoot = Path.Combine(Path.GetTempPath(), "ClearPulseFileOps_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempRoot);
+        try
+        {
+            var guard = new ProtectedPathGuard();
+            var ops = new FileOperationService(guard);
+
+            var regularFile = Path.Combine(tempRoot, "regular.tmp");
+            await File.WriteAllBytesAsync(regularFile, new byte[512]);
+            var okRegular = await Task.Run(() => ops.MoveToRecycleBin(regularFile, out var err) ? (true, (string?)null) : (false, err));
+            Assert.True(okRegular.Item1, okRegular.Item2);
+            Assert.False(File.Exists(regularFile));
+
+            var roFile = Path.Combine(tempRoot, "readonly.tmp");
+            await File.WriteAllBytesAsync(roFile, new byte[256]);
+            File.SetAttributes(roFile, FileAttributes.ReadOnly);
+            var okRo = await Task.Run(() => ops.MoveToRecycleBin(roFile, out var err) ? (true, (string?)null) : (false, err));
+            Assert.True(okRo.Item1, okRo.Item2);
+            Assert.False(File.Exists(roFile));
+
+            var rbDir = Path.Combine(tempRoot, "rb_dir");
+            Directory.CreateDirectory(rbDir);
+            await File.WriteAllBytesAsync(Path.Combine(rbDir, "inner.tmp"), new byte[128]);
+            var okRbDir = await Task.Run(() => ops.MoveToRecycleBin(rbDir, out var err) ? (true, (string?)null) : (false, err));
+            Assert.True(okRbDir.Item1, okRbDir.Item2);
+            Assert.False(Directory.Exists(rbDir));
+
+            var permDir = Path.Combine(tempRoot, "perm_dir");
+            Directory.CreateDirectory(permDir);
+            var permNested = Path.Combine(permDir, "ro_nested.tmp");
+            await File.WriteAllBytesAsync(permNested, new byte[128]);
+            File.SetAttributes(permNested, FileAttributes.ReadOnly);
+            Assert.True(ops.DeletePermanent(permDir, out var permErr), permErr);
+            Assert.False(Directory.Exists(permDir));
+
+            var sys32 = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "kernel32.dll");
+            Assert.False(ops.MoveToRecycleBin(sys32, out _));
+            Assert.False(ops.DeletePermanent(sys32, out _));
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot))
+                Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task CleanupAndHealthCheck_ExecuteCleanupInRecycleBinModeEndToEnd()
+    {
+        var sandbox = Path.Combine(Path.GetTempPath(), "ClearPulseCleanupE2E_" + Guid.NewGuid().ToString("N"));
+        var sandboxTemp = Path.Combine(sandbox, "Temp");
+        var sandboxLocal = Path.Combine(sandbox, "LocalAppData");
+        var edgeCache = Path.Combine(sandboxLocal, "Microsoft", "Edge", "User Data", "Default", "Cache");
+        Directory.CreateDirectory(sandboxTemp);
+        Directory.CreateDirectory(edgeCache);
+
+        var prevTemp = Environment.GetEnvironmentVariable("TEMP");
+        var prevTmp = Environment.GetEnvironmentVariable("TMP");
+        var prevLocal = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+        Environment.SetEnvironmentVariable("TEMP", sandboxTemp);
+        Environment.SetEnvironmentVariable("TMP", sandboxTemp);
+        Environment.SetEnvironmentVariable("LOCALAPPDATA", sandboxLocal);
+
+        try
+        {
+            var oldTempFile = Path.Combine(sandboxTemp, "old_junk.tmp");
+            var oldEdgeFile = Path.Combine(edgeCache, "cached_asset.bin");
+            await File.WriteAllBytesAsync(oldTempFile, new byte[1024]);
+            await File.WriteAllBytesAsync(oldEdgeFile, new byte[2048]);
+            var oldTime = DateTime.UtcNow.AddHours(-48);
+            File.SetLastWriteTimeUtc(oldTempFile, oldTime);
+            File.SetLastWriteTimeUtc(oldEdgeFile, oldTime);
+
+            var guard = new ProtectedPathGuard();
+            var settings = new SettingsService();
+            var fileOps = new FileOperationService(guard);
+            var history = new OperationHistoryService();
+            var cleanup = new CleanupService(guard, settings, fileOps, history);
+            var startup = new StartupService(new StubElevation(false), history);
+            var health = new HealthCheckService(cleanup, startup, settings);
+
+            // 1. Health Check scan + RecycleBin cleanup
+            var report = await health.RunScanAsync();
+            var healthFiles = report.Pillars
+                .Where(p => p.IsSelected && p.CleanableFiles.Count > 0)
+                .SelectMany(p => p.CleanableFiles)
+                .ToList();
+            Assert.Contains(healthFiles, f => f.FullPath.Equals(oldTempFile, StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(healthFiles, f => f.FullPath.Equals(oldEdgeFile, StringComparison.OrdinalIgnoreCase));
+
+            var hcResult = await cleanup.ExecuteCleanupAsync(healthFiles, CleanupDeletionMode.RecycleBin);
+            Assert.Equal(0, hcResult.FailedCount);
+            Assert.True(hcResult.DeletedCount >= 2, $"Expected >=2 deleted, got {hcResult.DeletedCount}");
+            Assert.False(File.Exists(oldTempFile));
+            Assert.False(File.Exists(oldEdgeFile));
+
+            // 2. Quick Clean / Custom Cleanup analyze + RecycleBin cleanup
+            var secondTemp = Path.Combine(sandboxTemp, "second_junk.tmp");
+            await File.WriteAllBytesAsync(secondTemp, new byte[1536]);
+            File.SetLastWriteTimeUtc(secondTemp, oldTime);
+
+            var analysis = await cleanup.AnalyzeAsync(["win_temp", "edge_cache"]);
+            var analyzeFiles = analysis.Categories.SelectMany(c => c.Files).Where(f => f.IsSelected).ToList();
+            Assert.Contains(analyzeFiles, f => f.FullPath.Equals(secondTemp, StringComparison.OrdinalIgnoreCase));
+
+            var qcResult = await cleanup.ExecuteCleanupAsync(analyzeFiles, CleanupDeletionMode.RecycleBin);
+            Assert.Equal(0, qcResult.FailedCount);
+            Assert.True(qcResult.DeletedCount >= 1);
+            Assert.False(File.Exists(secondTemp));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("TEMP", prevTemp);
+            Environment.SetEnvironmentVariable("TMP", prevTmp);
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", prevLocal);
+            if (Directory.Exists(sandbox))
+                Directory.Delete(sandbox, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task RegistryAudit_ValueCleanup_And_UninstallerLeftovers_And_DuplicateCleanup_Work()
+    {
+        var sandbox = Path.Combine(Path.GetTempPath(), "ClearPulseAllClean_" + Guid.NewGuid().ToString("N"));
+        var sandboxLocal = Path.Combine(sandbox, "LocalAppData");
+        var dupDir = Path.Combine(sandbox, "Dups");
+        var leftoverDir = Path.Combine(sandboxLocal, "ClearPulseDummyVendorApp");
+        Directory.CreateDirectory(dupDir);
+        Directory.CreateDirectory(leftoverDir);
+
+        var prevLocal = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+        Environment.SetEnvironmentVariable("LOCALAPPDATA", sandboxLocal);
+
+        var muiSubKey = @"Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache";
+        var fakeExe = $@"C:\ClearPulseMissingApp_{Guid.NewGuid():N}\missing_app.exe";
+        var muiValueName = $"{fakeExe}.FriendlyAppName";
+        string? backupPath = null;
+
+        try
+        {
+            // 1. Registry value cleanup (DeadMuiCache) + backup + restore
+            using (var k = Registry.CurrentUser.CreateSubKey(muiSubKey, writable: true))
+                k.SetValue(muiValueName, "ClearPulse Missing Test App");
+
+            var guard = new ProtectedPathGuard();
+            var backup = new BackupService();
+            var settings = new SettingsService();
+            var history = new OperationHistoryService();
+            var audit = new RegistryAuditService(guard, backup, settings, history);
+
+            var regFindings = await audit.ScanAsync([RegistryIssueKind.DeadMuiCache]);
+            var muiFinding = Assert.Single(regFindings, f => string.Equals(f.ValueName, muiValueName, StringComparison.OrdinalIgnoreCase));
+            muiFinding.IsSelected = true;
+
+            var regRes = await audit.ApplyFixesWithBackupAsync([muiFinding], alsoCreateRestorePoint: false);
+            backupPath = regRes.BackupFilePath;
+            Assert.True(regRes.BackupVerified);
+            Assert.Equal(1, regRes.FixedCount);
+            Assert.Equal(0, regRes.FailedCount);
+            using (var check = Registry.CurrentUser.OpenSubKey(muiSubKey, false))
+                Assert.Null(check?.GetValue(muiValueName));
+
+            // 2. Duplicate Finder + MoveToRecycleBin
+            var payload = new byte[2048];
+            Random.Shared.NextBytes(payload);
+            var d1 = Path.Combine(dupDir, "copy1.dat");
+            var d2 = Path.Combine(dupDir, "copy2.dat");
+            await File.WriteAllBytesAsync(d1, payload);
+            await File.WriteAllBytesAsync(d2, payload);
+
+            var dupSvc = new DuplicateFinderService();
+            var dupRes = await dupSvc.ScanAsync([dupDir], minSizeBytes: 1024, ignoreEmptyFiles: true);
+            var group = Assert.Single(dupRes.Groups);
+            var fileOps = new FileOperationService(guard);
+            Assert.True(fileOps.MoveToRecycleBin(group.Files[0].FullPath, out var dupErr), dupErr);
+            Assert.False(File.Exists(group.Files[0].FullPath));
+            Assert.True(File.Exists(group.Files[1].FullPath));
+
+            // 3. Uninstaller leftover scan + MoveToRecycleBin
+            await File.WriteAllBytesAsync(Path.Combine(leftoverDir, "cache.dat"), new byte[512]);
+            var uninstSvc = new UninstallerService(history, guard);
+            var leftovers = await uninstSvc.ScanLeftoversAsync(new InstalledApplication
+            {
+                DisplayName = "ClearPulseDummyVendorApp",
+                InstallLocation = leftoverDir
+            });
+            var leftover = Assert.Single(leftovers, l => l.Path.Equals(leftoverDir, StringComparison.OrdinalIgnoreCase));
+            Assert.True(fileOps.MoveToRecycleBin(leftover.Path, out var leftErr), leftErr);
+            Assert.False(Directory.Exists(leftoverDir));
+        }
+        finally
+        {
+            using var kClean = Registry.CurrentUser.OpenSubKey(muiSubKey, writable: true);
+            kClean?.DeleteValue(muiValueName, throwOnMissingValue: false);
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", prevLocal);
+            if (!string.IsNullOrEmpty(backupPath) && File.Exists(backupPath))
+                File.Delete(backupPath);
+            if (Directory.Exists(sandbox))
+                Directory.Delete(sandbox, recursive: true);
+        }
+    }
+
     private sealed class StubElevation(bool isElevated) : IElevationService
     {
         public bool IsElevated => isElevated;

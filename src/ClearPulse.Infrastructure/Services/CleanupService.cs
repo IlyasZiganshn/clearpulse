@@ -127,7 +127,7 @@ public sealed class CleanupService : ICleanupService
                     var (count, bytes) = QueryRecycleBin();
                     cat.FileCount = (int)Math.Min(int.MaxValue, count);
                     cat.TotalBytes = bytes;
-                    if (bytes > 0)
+                    if (count > 0 || bytes > 0)
                     {
                         cat.Files.Add(new CleanupFileEntry
                         {
@@ -191,9 +191,26 @@ public sealed class CleanupService : ICleanupService
 
                 if (item.FullPath == "RecycleBin://AllDrives")
                 {
+                    var (beforeCount, _) = QueryRecycleBin();
+                    if (beforeCount == 0)
+                    {
+                        skipped++;
+                        continue;
+                    }
+
                     var emptied = await EmptyRecycleBinAsync(ct);
-                    freed += emptied;
-                    deleted++;
+                    var (afterCount, _) = QueryRecycleBin();
+                    if (afterCount == 0)
+                    {
+                        freed += emptied;
+                        deleted++;
+                    }
+                    else
+                    {
+                        failed++;
+                        if (errors.Count < 30)
+                            errors.Add("Recycle Bin: some items could not be removed.");
+                    }
                     continue;
                 }
 
@@ -324,7 +341,9 @@ public sealed class CleanupService : ICleanupService
 
     private static List<(string Directory, string SearchPattern, bool Recursive, bool ApplyAgeFilter)> ResolveTargetsForCategory(string categoryId)
     {
-        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var localAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+        if (string.IsNullOrWhiteSpace(localAppData))
+            localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         var userTemp = Path.GetTempPath();
@@ -417,6 +436,7 @@ public sealed class CleanupService : ICleanupService
          error.Contains("Access", StringComparison.OrdinalIgnoreCase) ||
          error.Contains("aborted", StringComparison.OrdinalIgnoreCase) ||
          error.Contains("0x80070020", StringComparison.OrdinalIgnoreCase) ||
+         error.Contains("0x80070021", StringComparison.OrdinalIgnoreCase) ||
          error.Contains("0x80070005", StringComparison.OrdinalIgnoreCase) ||
          error.Contains("0x80270000", StringComparison.OrdinalIgnoreCase));
 

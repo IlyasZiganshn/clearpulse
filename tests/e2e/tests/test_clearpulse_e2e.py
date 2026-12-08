@@ -1,3 +1,5 @@
+import os
+import time
 import pytest
 from pages.clearpulse_page import ClearPulsePage
 
@@ -156,3 +158,115 @@ def test_settings_persistence_and_privacy_startup_render(app):
 
     settings_file = tmp_path / "AppData" / "Local" / "ClearPulse" / "settings.json"
     page.wait_until(lambda: settings_file.exists() and '"CompactTableRows": true' in settings_file.read_text(encoding="utf-8"), timeout=10)
+
+
+@pytest.mark.e2e
+def test_quick_clean_executes_sandboxed_cleanup(app):
+    win, tmp_path = app
+    page = ClearPulsePage(win)
+
+    edge_cache = tmp_path / "AppData" / "Local" / "Microsoft" / "Edge" / "User Data" / "Default" / "Cache"
+    edge_cache.mkdir(parents=True, exist_ok=True)
+    cached_file = edge_cache / "qc_e2e_asset.bin"
+    cached_file.write_bytes(b"Q" * 8192)
+    old_ts = time.time() - 3600
+    os.utime(cached_file, (old_ts, old_ts))
+
+    page.navigate_to("NavQuickClean", "QuickCleanTitle")
+    page.click(page.by_id("BtnQuickCleanScan"))
+    page.wait_visible(page.by_id("BtnQuickCleanRun"), timeout=25)
+
+    # Isolate cleanup strictly to the sandboxed Edge cache folder
+    win.child_window(title="Clear", control_type="Button").wrapper_object().invoke()
+    edge_toggle = win.child_window(title="Microsoft Edge Cache", control_type="CheckBox")
+    edge_toggle.wrapper_object().toggle()
+
+    page.wait_enabled(page.by_id("BtnQuickCleanRun"), timeout=5)
+    page.click(page.by_id("BtnQuickCleanRun"))
+
+    confirm_dlg = page.wait_window("Confirm cleanup", timeout=10)
+    confirm_dlg.child_window(auto_id="ConfirmBtn").wrapper_object().invoke()
+    confirm_dlg.wait_not("visible", timeout=10)
+
+    page.wait_visible(win.child_window(title="Cleanup complete"), timeout=20)
+    assert not cached_file.exists(), "Quick Clean should have moved sandboxed cache file to Recycle Bin"
+
+
+@pytest.mark.e2e
+def test_health_check_executes_sandboxed_browser_cleanup(app):
+    win, tmp_path = app
+    page = ClearPulsePage(win)
+
+    edge_cache = tmp_path / "AppData" / "Local" / "Microsoft" / "Edge" / "User Data" / "Default" / "Cache"
+    edge_cache.mkdir(parents=True, exist_ok=True)
+    cached_file = edge_cache / "hc_e2e_asset.bin"
+    cached_file.write_bytes(b"H" * 8192)
+    old_ts = time.time() - 3600
+    os.utime(cached_file, (old_ts, old_ts))
+
+    page.navigate_to("NavHealthCheck", "HealthTitle")
+    page.click(page.by_id("BtnHealthStartScan"))
+    page.wait_visible(page.by_id("HealthSummaryText"), timeout=25)
+
+    # Uncheck Temporary & Junk Files pillar (index 0) if selected so only sandboxed Browser pillar (index 1) is cleaned
+    temp_chk = win.child_window(title="Selected", control_type="CheckBox", found_index=0).wrapper_object()
+    if temp_chk.get_toggle_state() == 1:
+        temp_chk.toggle()
+
+    page.click(page.by_id("BtnHealthApplySelected"))
+    confirm_dlg = page.wait_window("Confirm Cleanup Execution", timeout=10)
+    confirm_dlg.child_window(auto_id="ConfirmBtn").wrapper_object().invoke()
+    confirm_dlg.wait_not("visible", timeout=10)
+
+    page.wait_visible(win.child_window(title="Health Check Complete"), timeout=20)
+    assert not cached_file.exists(), "Health Check should have cleaned sandboxed browser cache file"
+
+
+@pytest.mark.e2e
+def test_custom_cleanup_executes_sandboxed_app_cache_cleanup(app):
+    win, tmp_path = app
+    page = ClearPulsePage(win)
+
+    edge_cache = tmp_path / "AppData" / "Local" / "Microsoft" / "Edge" / "User Data" / "Default" / "Cache"
+    edge_cache.mkdir(parents=True, exist_ok=True)
+    cached_file = edge_cache / "cc_e2e_asset.bin"
+    cached_file.write_bytes(b"C" * 8192)
+    old_ts = time.time() - 3600
+    os.utime(cached_file, (old_ts, old_ts))
+
+    page.navigate_to("NavCustomCleanup", "CleanupTitle")
+
+    # Uncheck default Windows categories so only sandboxed Applications cache is cleaned
+    for idx in range(3):
+        chk = win.child_window(control_type="CheckBox", found_index=idx + 1).wrapper_object()
+        if chk.get_toggle_state() == 1:
+            chk.toggle()
+
+    win.child_window(title="Applications", control_type="RadioButton").wrapper_object().select()
+    page.wait_until(lambda: win.child_window(title="Microsoft Edge Cache").exists(), timeout=5)
+
+    page.click(page.by_id("BtnCleanupAnalyze"))
+    page.wait_enabled(page.by_id("BtnCleanupRun"), timeout=20)
+    page.click(page.by_id("BtnCleanupRun"))
+
+    confirm_dlg = page.wait_window("Confirm Cleanup Execution", timeout=10)
+    confirm_dlg.child_window(auto_id="ConfirmBtn").wrapper_object().invoke()
+    confirm_dlg.wait_not("visible", timeout=10)
+
+    page.wait_until(lambda: "Freed" in page.get_text(page.by_id("CleanupStatusText")), timeout=20)
+    assert not cached_file.exists(), "Custom Cleanup should have cleaned sandboxed Edge cache file"
+
+
+@pytest.mark.e2e
+def test_system_maintenance_dns_flush_executes(app):
+    win, _ = app
+    page = ClearPulsePage(win)
+
+    page.navigate_to("NavSystemMaintenance", "MaintTitle")
+    page.wait_visible(win.child_window(title="Flush DNS Resolver Cache"), timeout=10)
+
+    # Flush DNS is the 4th task row (index 3) and does not require elevation
+    run_btn = win.child_window(title="Run Task", control_type="Button", found_index=3)
+    run_btn.wrapper_object().invoke()
+
+    page.wait_until(lambda: page.get_text(page.by_id("MaintConsoleBox")).strip() != "", timeout=15)

@@ -15,6 +15,7 @@ public sealed partial class DuplicateFinderViewModel : ObservableObject
     private readonly IDuplicateFinderService _duplicates;
     private readonly IFileOperationService _fileOps;
     private readonly IProtectedPathGuard _guard;
+    private readonly IOperationHistoryService _history;
     private readonly ILocalizationService _loc;
     private readonly IDialogService _dialog;
     private CancellationTokenSource? _cts;
@@ -33,12 +34,14 @@ public sealed partial class DuplicateFinderViewModel : ObservableObject
         IDuplicateFinderService duplicates,
         IFileOperationService fileOps,
         IProtectedPathGuard guard,
+        IOperationHistoryService history,
         ILocalizationService loc,
         IDialogService dialog)
     {
         _duplicates = duplicates;
         _fileOps = fileOps;
         _guard = guard;
+        _history = history;
         _loc = loc;
         _dialog = dialog;
 
@@ -152,10 +155,15 @@ public sealed partial class DuplicateFinderViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void DeleteSelected()
+    private async Task DeleteSelectedAsync()
     {
+        if (IsBusy) return;
         var selected = Groups.SelectMany(g => g.Files).Where(f => f.IsSelected).ToList();
-        if (selected.Count == 0) return;
+        if (selected.Count == 0)
+        {
+            _dialog.ShowInfo(_loc["Duplicate.Title"], _loc["QuickClean.NoSelection"]);
+            return;
+        }
 
         // Safety warning if user selected EVERY copy in any group
         var allCopiesGroups = Groups.Where(g => g.Files.All(f => f.IsSelected)).ToList();
@@ -175,20 +183,68 @@ public sealed partial class DuplicateFinderViewModel : ObservableObject
 
         if (!confirmed) return;
 
-        foreach (var g in Groups.ToList())
+        IsBusy = true;
+        try
         {
-            foreach (var f in g.Files.Where(x => x.IsSelected).ToList())
+            var (removed, freedBytes, failures, deletedItems) = await Task.Run(() =>
             {
-                if (_guard.IsPathProtectedForDirectDelete(f.FullPath))
-                    continue;
-                if (_fileOps.MoveToRecycleBin(f.FullPath, out _))
-                    g.Files.Remove(f);
-            }
-            if (g.Files.Count <= 1)
-                Groups.Remove(g);
-        }
+                var count = 0;
+                long freed = 0;
+                var errs = new List<string>();
+                var deleted = new HashSet<DuplicateFileItem>();
 
-        RefreshGroups();
+                foreach (var f in selected)
+                {
+                    if (_guard.IsPathProtectedForDirectDelete(f.FullPath))
+                    {
+                        errs.Add($"{f.FileName}: Protected path.");
+                        continue;
+                    }
+
+                    if (_fileOps.MoveToRecycleBin(f.FullPath, out var err))
+                    {
+                        count++;
+                        freed += f.SizeBytes;
+                        deleted.Add(f);
+                    }
+                    else
+                    {
+                        errs.Add($"{f.FileName}: {err ?? "Failed to move to Recycle Bin."}");
+                    }
+                }
+
+                return (count, freed, errs, deleted);
+            });
+
+            foreach (var g in Groups.ToList())
+            {
+                foreach (var f in g.Files.Where(deletedItems.Contains).ToList())
+                    g.Files.Remove(f);
+                if (g.Files.Count <= 1)
+                    Groups.Remove(g);
+            }
+
+            await _history.RecordAsync(new OperationLogEntry(
+                Guid.NewGuid().ToString("N")[..10],
+                DateTime.UtcNow,
+                "Duplicate Finder",
+                "Move to Recycle Bin",
+                $"Moved {removed} duplicate file(s) ({failures.Count} failed)",
+                freedBytes,
+                failures.Count == 0), CancellationToken.None);
+
+            RefreshGroups();
+            StatusMessage = _loc.Format("Health.CompletedSummary",
+                ByteSizeFormatter.Format(freedBytes, _loc.CurrentLanguageCode),
+                removed);
+
+            if (failures.Count > 0)
+                _dialog.ShowError(_loc["Duplicate.Title"], string.Join("\n", failures.Take(10)));
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     private void RefreshGroups()

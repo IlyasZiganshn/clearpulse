@@ -96,7 +96,9 @@ public sealed class PrivacyService : IPrivacyService
     {
         return Task.Run<IReadOnlyList<BrowserPrivacySummary>>(() =>
         {
-            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var localAppData = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+            if (string.IsNullOrWhiteSpace(localAppData))
+                localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             var list = new List<BrowserPrivacySummary>();
 
             InspectChromium("Microsoft Edge", Path.Combine(localAppData, "Microsoft", "Edge", "User Data", "Default"), list, ct);

@@ -128,14 +128,34 @@ public sealed partial class HealthCheckViewModel : ObservableObject
         try
         {
             var result = await _cleanup.ExecuteCleanupAsync(filesToClean, mode, progress, _cts.Token);
+            if (result.DeletedCount == 0 && result.FailedCount > 0)
+            {
+                if (result.Errors.Count > 0)
+                    _dialog.ShowError(_loc["Health.Title"], string.Join("\n", result.Errors.Take(10)));
+                CurrentStage = Stage.Review;
+                return;
+            }
+
+            if (result.Errors.Count > 0)
+                _dialog.ShowError(_loc["Health.Title"], string.Join("\n", result.Errors.Take(10)));
+
             CompletedSummary = _loc.Format("Health.CompletedSummary",
                 ByteSizeFormatter.Format(result.FreedBytes, _loc.CurrentLanguageCode),
                 result.DeletedCount);
+            var notCleaned = result.SkippedCount + result.FailedCount;
+            if (notCleaned > 0)
+                CompletedSummary += $" ({_loc.Format("QuickClean.Completed.Failed", notCleaned)})";
+
             CurrentStage = Stage.Completed;
         }
         catch (OperationCanceledException)
         {
             CurrentStage = Stage.Review;
+        }
+        catch (Exception ex)
+        {
+            CurrentStage = Stage.Review;
+            _dialog.ShowError(_loc["Health.Title"], ex.Message);
         }
     }
 }

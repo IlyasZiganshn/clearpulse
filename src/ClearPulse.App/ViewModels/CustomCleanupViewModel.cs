@@ -136,13 +136,19 @@ public sealed partial class CustomCleanupViewModel : ObservableObject
     [RelayCommand]
     private async Task RunCleanupAsync()
     {
+        if (IsBusy) return;
+
         var files = WindowsCategories.Concat(AppCategories)
             .Where(n => n.IsChecked)
             .SelectMany(n => n.Model.Files)
             .Where(f => f.IsSelected)
             .ToList();
 
-        if (files.Count == 0) return;
+        if (files.Count == 0)
+        {
+            _dialog.ShowInfo(_loc["Cleanup.Title"], _loc["QuickClean.NoSelection"]);
+            return;
+        }
 
         var totalBytes = files.Sum(f => f.SizeBytes);
         var mode = UsePermanentDelete ? CleanupDeletionMode.Permanent : CleanupDeletionMode.RecycleBin;
@@ -165,14 +171,24 @@ public sealed partial class CustomCleanupViewModel : ObservableObject
                 StatusMessage = $"{p.Done}/{p.Total}: {p.CurrentPath}");
 
             var res = await _cleanup.ExecuteCleanupAsync(files, mode, progress, _cts.Token);
-            StatusMessage = _loc.Format("Health.CompletedSummary",
+            if (res.Errors.Count > 0)
+                _dialog.ShowError(_loc["Cleanup.Title"], string.Join("\n", res.Errors.Take(10)));
+
+            var completedSummary = _loc.Format("Health.CompletedSummary",
                 ByteSizeFormatter.Format(res.FreedBytes, _loc.CurrentLanguageCode),
                 res.DeletedCount);
             await AnalyzeAsync();
+            StatusMessage = string.IsNullOrWhiteSpace(SelectionSummary)
+                ? completedSummary
+                : $"{completedSummary} · {SelectionSummary}";
         }
         catch (OperationCanceledException)
         {
             StatusMessage = _loc["Common.Cancel"];
+        }
+        catch (Exception ex)
+        {
+            _dialog.ShowError(_loc["Cleanup.Title"], ex.Message);
         }
         finally
         {
@@ -191,7 +207,20 @@ public sealed partial class CustomCleanupViewModel : ObservableObject
             _settings.Current.ExcludedPaths.Add(dir);
             await _settings.SaveAsync();
         }
-        DisplayedFiles.Remove(entry);
+
+        if (SelectedCategory is not null)
+        {
+            SelectedCategory.Model.Files.RemoveAll(f =>
+                string.Equals(Path.GetDirectoryName(f.FullPath), dir, StringComparison.OrdinalIgnoreCase));
+            SelectedCategory.FileCount = SelectedCategory.Model.Files.Count;
+            SelectedCategory.TotalBytes = SelectedCategory.Model.Files.Sum(f => f.SizeBytes);
+        }
+
+        for (var i = DisplayedFiles.Count - 1; i >= 0; i--)
+        {
+            if (string.Equals(Path.GetDirectoryName(DisplayedFiles[i].FullPath), dir, StringComparison.OrdinalIgnoreCase))
+                DisplayedFiles.RemoveAt(i);
+        }
     }
 
     private void UpdateSummary(int count, long bytes, int skipped)

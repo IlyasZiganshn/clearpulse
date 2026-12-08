@@ -176,6 +176,7 @@
                                                    TextAlignment="Right" />
 
                                         <CheckBox Grid.Column="4" Style="{StaticResource ToggleSwitchCheckBoxStyle}"
+                                                  AutomationProperties.Name="{Binding Title}"
                                                   IsChecked="{Binding IsIncluded}" VerticalAlignment="Center"
                                                   ToolTip="{h:Loc QuickClean.ToggleHint}" />
                                     </Grid>

@@ -109,6 +109,7 @@ public sealed partial class RegistryCleanerViewModel : ObservableObject
     [RelayCommand]
     private async Task FixSelectedAsync()
     {
+        if (IsBusy) return;
         var selected = Findings.Where(f => f.IsSelected).ToList();
         if (selected.Count == 0)
         {
@@ -137,11 +138,16 @@ public sealed partial class RegistryCleanerViewModel : ObservableObject
                 return;
             }
 
-            StatusMessage = $"Fixed {res.FixedCount} item(s). Backup saved: {res.BackupFilePath}";
+            var fixedSummary = $"Fixed {res.FixedCount} item(s). Backup saved: {res.BackupFilePath}";
             if (res.Errors.Count > 0)
                 _dialog.ShowError(_loc["Registry.Title"], string.Join("\n", res.Errors));
 
             await ScanAsync();
+            StatusMessage = fixedSummary;
+        }
+        catch (Exception ex)
+        {
+            _dialog.ShowError(_loc["Registry.Title"], ex.Message);
         }
         finally
         {

@@ -16,6 +16,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
     private readonly IDiskAnalyzerService _disk;
     private readonly IFileOperationService _fileOps;
     private readonly IProtectedPathGuard _guard;
+    private readonly IOperationHistoryService _history;
     private readonly ILocalizationService _loc;
     private readonly IDialogService _dialog;
     private readonly Stack<DiskNode> _historyStack = new();
@@ -38,12 +39,14 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         IDiskAnalyzerService disk,
         IFileOperationService fileOps,
         IProtectedPathGuard guard,
+        IOperationHistoryService history,
         ILocalizationService loc,
         IDialogService dialog)
     {
         _disk = disk;
         _fileOps = fileOps;
         _guard = guard;
+        _history = history;
         _loc = loc;
         _dialog = dialog;
 
@@ -139,7 +142,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void SendToRecycleBin(DiskNode? node)
+    private async Task SendToRecycleBinAsync(DiskNode? node)
     {
         var target = node ?? SelectedRow;
         if (target is null) return;
@@ -160,11 +163,33 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
 
         if (!confirmed) return;
 
-        if (_fileOps.MoveToRecycleBin(target.FullPath, out var err))
+        string? err = null;
+        var ok = await Task.Run(() => _fileOps.MoveToRecycleBin(target.FullPath, out err));
+        if (ok)
         {
             CurrentChildren.Remove(target);
             LargestFiles.Remove(target);
+            if (target.IsDirectory)
+            {
+                var prefix = target.FullPath.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                for (var i = LargestFiles.Count - 1; i >= 0; i--)
+                {
+                    if (LargestFiles[i].FullPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                        LargestFiles.RemoveAt(i);
+                }
+            }
             CurrentNode?.Children.Remove(target);
+
+            await _history.RecordAsync(new OperationLogEntry(
+                Guid.NewGuid().ToString("N")[..10],
+                DateTime.UtcNow,
+                "Disk Analyzer",
+                "Move to Recycle Bin",
+                target.FullPath,
+                target.SizeBytes,
+                true), CancellationToken.None);
+
+            StatusMessage = $"Moved '{target.Name}' ({ByteSizeFormatter.Format(target.SizeBytes, _loc.CurrentLanguageCode)}) to Recycle Bin.";
         }
         else
         {

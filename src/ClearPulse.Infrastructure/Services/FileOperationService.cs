@@ -41,7 +41,7 @@ public sealed class FileOperationService : IFileOperationService
         }
         catch (Exception ex)
         {
-            error = ex.Message;
+            error = FormatError(ex);
             return false;
         }
     }
@@ -74,6 +74,7 @@ public sealed class FileOperationService : IFileOperationService
 
             if (Directory.Exists(path))
             {
+                ClearReadOnlyAttributes(path);
                 Directory.Delete(path, recursive: true);
                 return true;
             }
@@ -82,8 +83,31 @@ public sealed class FileOperationService : IFileOperationService
         }
         catch (Exception ex)
         {
-            error = ex.Message;
+            error = FormatError(ex);
             return false;
+        }
+    }
+
+    private static string FormatError(Exception ex) =>
+        ex.HResult != 0 ? $"{ex.Message} (0x{ex.HResult:X8})" : ex.Message;
+
+    private static void ClearReadOnlyAttributes(string directoryPath)
+    {
+        try
+        {
+            var dirInfo = new DirectoryInfo(directoryPath);
+            if ((dirInfo.Attributes & FileAttributes.ReadOnly) != 0)
+                dirInfo.Attributes &= ~FileAttributes.ReadOnly;
+
+            foreach (var entry in dirInfo.EnumerateFileSystemInfos("*", SearchOption.AllDirectories))
+            {
+                if ((entry.Attributes & FileAttributes.ReadOnly) != 0)
+                    entry.Attributes &= ~FileAttributes.ReadOnly;
+            }
+        }
+        catch
+        {
+            // Let Directory.Delete report any remaining access error.
         }
     }
 
@@ -115,7 +139,7 @@ public sealed class FileOperationService : IFileOperationService
                            ?? throw new InvalidOperationException("IFileOperation CLSID unavailable.");
                 fileOp = (IFileOperation)Activator.CreateInstance(type)!;
                 fileOp.SetOperationFlags(FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI | FOFX_RECYCLEONDELETE);
-                fileOp.DeleteItem(shellItem, null);
+                fileOp.DeleteItem(shellItem, IntPtr.Zero);
                 fileOp.PerformOperations();
                 var aborted = fileOp.GetAnyOperationsAborted();
                 if (aborted)
@@ -127,7 +151,7 @@ public sealed class FileOperationService : IFileOperationService
             }
             catch (COMException comEx)
             {
-                error = comEx.Message;
+                error = FormatError(comEx);
                 return false;
             }
             finally
@@ -178,7 +202,7 @@ public sealed class FileOperationService : IFileOperationService
             void MoveItems([MarshalAs(UnmanagedType.IUnknown)] object punkItems, IShellItem psiDestinationFolder);
             void CopyItem(IShellItem psiItem, IShellItem psiDestinationFolder, [MarshalAs(UnmanagedType.LPWStr)] string pszCopyName, IntPtr pfopsItem);
             void CopyItems([MarshalAs(UnmanagedType.IUnknown)] object punkItems, IShellItem psiDestinationFolder);
-            void DeleteItem(IShellItem psiItem, IntPtr? pfopsItem);
+            void DeleteItem(IShellItem psiItem, IntPtr pfopsItem);
             void DeleteItems([MarshalAs(UnmanagedType.IUnknown)] object punkItems);
             void NewItem(IShellItem psiDestinationFolder, uint dwFileAttributes, [MarshalAs(UnmanagedType.LPWStr)] string pszName, [MarshalAs(UnmanagedType.LPWStr)] string pszTemplateName, IntPtr pfopsItem);
             void PerformOperations();

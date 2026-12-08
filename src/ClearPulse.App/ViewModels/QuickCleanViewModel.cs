@@ -307,13 +307,25 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
 
             var result = await _cleanup.ExecuteCleanupAsync(files, mode, progress, _cts.Token);
 
+            if (result.DeletedCount == 0 && result.FailedCount > 0)
+            {
+                if (result.Errors.Count > 0)
+                    _dialog.ShowError(_loc["QuickClean.Title"], string.Join("\n", result.Errors.Take(10)));
+                await ScanCoreAsync();
+                return;
+            }
+
+            if (result.Errors.Count > 0)
+                _dialog.ShowError(_loc["QuickClean.Title"], string.Join("\n", result.Errors.Take(10)));
+
             CompletionBody = _loc.Format("QuickClean.Completed.Body",
                 ByteSizeFormatter.Format(result.FreedBytes, _loc.CurrentLanguageCode),
                 result.DeletedCount);
 
             var details = new List<string>();
-            if (result.FailedCount > 0)
-                details.Add(_loc.Format("QuickClean.Completed.Failed", result.FailedCount));
+            var notCleaned = result.SkippedCount + result.FailedCount;
+            if (notCleaned > 0)
+                details.Add(_loc.Format("QuickClean.Completed.Failed", notCleaned));
             if (!string.IsNullOrEmpty(restorePointNote))
                 details.Add(restorePointNote);
             CompletionDetail = string.Join(" · ", details);
@@ -326,6 +338,7 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
             await ScanCoreAsync();
             IsCompleted = true;
             HasResults = false;
+            StatusMessage = string.Empty;
         }
         catch (OperationCanceledException)
         {

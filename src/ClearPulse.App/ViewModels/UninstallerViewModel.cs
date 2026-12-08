@@ -14,6 +14,7 @@ public sealed partial class UninstallerViewModel : ObservableObject, IActivatabl
 {
     private readonly IUninstallerService _uninstaller;
     private readonly IFileOperationService _fileOps;
+    private readonly IOperationHistoryService _history;
     private readonly ILocalizationService _loc;
     private readonly IDialogService _dialog;
     private List<InstalledApplication> _allApps = [];
@@ -33,11 +34,13 @@ public sealed partial class UninstallerViewModel : ObservableObject, IActivatabl
     public UninstallerViewModel(
         IUninstallerService uninstaller,
         IFileOperationService fileOps,
+        IOperationHistoryService history,
         ILocalizationService loc,
         IDialogService dialog)
     {
         _uninstaller = uninstaller;
         _fileOps = fileOps;
+        _history = history;
         _loc = loc;
         _dialog = dialog;
     }
@@ -137,10 +140,14 @@ public sealed partial class UninstallerViewModel : ObservableObject, IActivatabl
     }
 
     [RelayCommand]
-    private void CleanSelectedLeftovers()
+    private async Task CleanSelectedLeftoversAsync()
     {
         var selected = Leftovers.Where(l => l.IsSelected).ToList();
-        if (selected.Count == 0) return;
+        if (selected.Count == 0)
+        {
+            _dialog.ShowInfo(_loc["Uninstaller.Title"], _loc["QuickClean.NoSelection"]);
+            return;
+        }
 
         var totalBytes = selected.Sum(s => s.SizeBytes);
         var confirmed = _dialog.Confirm(new ConfirmationRequest(
@@ -153,24 +160,51 @@ public sealed partial class UninstallerViewModel : ObservableObject, IActivatabl
 
         if (!confirmed) return;
 
-        var failures = new List<string>();
-        var removed = 0;
-        foreach (var item in selected)
+        IsBusy = true;
+        try
         {
-            if (_fileOps.MoveToRecycleBin(item.Path, out var err))
+            var (removed, freedBytes, failures, deletedItems) = await Task.Run(() =>
             {
-                Leftovers.Remove(item);
-                removed++;
-            }
-            else
-            {
-                failures.Add($"{item.Path}: {err}");
-            }
-        }
+                var errs = new List<string>();
+                var count = 0;
+                long freed = 0;
+                var deleted = new HashSet<LeftoverItem>();
+                foreach (var item in selected)
+                {
+                    if (_fileOps.MoveToRecycleBin(item.Path, out var err))
+                    {
+                        deleted.Add(item);
+                        count++;
+                        freed += item.SizeBytes;
+                    }
+                    else
+                    {
+                        errs.Add($"{item.Path}: {err}");
+                    }
+                }
+                return (count, freed, errs, deleted);
+            });
 
-        StatusMessage = $"Moved {removed} leftover folder(s) to Recycle Bin.";
-        if (failures.Count > 0)
-            _dialog.ShowError(_loc["Uninstaller.Title"], string.Join("\n", failures));
+            foreach (var item in deletedItems)
+                Leftovers.Remove(item);
+
+            await _history.RecordAsync(new OperationLogEntry(
+                Guid.NewGuid().ToString("N")[..10],
+                DateTime.UtcNow,
+                "Uninstaller",
+                "Remove Leftovers",
+                $"Moved {removed} leftover folder(s) to Recycle Bin ({failures.Count} failed)",
+                freedBytes,
+                failures.Count == 0), CancellationToken.None);
+
+            StatusMessage = $"Moved {removed} leftover folder(s) to Recycle Bin.";
+            if (failures.Count > 0)
+                _dialog.ShowError(_loc["Uninstaller.Title"], string.Join("\n", failures));
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]
