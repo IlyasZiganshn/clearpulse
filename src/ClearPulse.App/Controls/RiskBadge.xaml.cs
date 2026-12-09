@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
+using System.Windows.Data;
 using ClearPulse.App.Helpers;
 using ClearPulse.Core.Models;
 
@@ -32,7 +32,6 @@ public partial class RiskBadge : UserControl
 
     private void UpdateVisual()
     {
-        var loc = LocBridge.Service;
         string labelKey;
         string fgKey;
         string bgKey;
@@ -61,8 +60,20 @@ public partial class RiskBadge : UserControl
                 break;
         }
 
-        PillText.Text = loc?[labelKey] ?? Risk.ToString();
-        if (TryFindResource(fgKey) is Brush fg) PillText.Foreground = fg;
-        if (TryFindResource(bgKey) is Brush bg) PillBorder.Background = bg;
+        if (LocBridge.Service is { } loc)
+        {
+            PillText.SetBinding(TextBlock.TextProperty, new Binding($"[{labelKey}]")
+            {
+                Source = loc,
+                Mode = BindingMode.OneWay
+            });
+        }
+        else
+        {
+            PillText.Text = Risk.ToString();
+        }
+
+        PillText.SetResourceReference(TextBlock.ForegroundProperty, fgKey);
+        PillBorder.SetResourceReference(Border.BackgroundProperty, bgKey);
     }
 }

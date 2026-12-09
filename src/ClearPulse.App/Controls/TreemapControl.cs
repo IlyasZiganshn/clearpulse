@@ -167,7 +167,7 @@ public sealed class TreemapControl : FrameworkElement
             if (hit is not null)
             {
                 var size = ByteSizeFormatter.Format(hit.Node.SizeBytes, LocBridge.Service?.CurrentLanguageCode);
-                ToolTip = $"{hit.Node.Name}\n{size} ({hit.Node.PercentageOfParent:0.1}%)\n{hit.Node.FullPath}";
+                ToolTip = $"{hit.Node.Name}\n{size} ({hit.Node.PercentageOfParent:F1}%)\n{hit.Node.FullPath}";
             }
             else
             {

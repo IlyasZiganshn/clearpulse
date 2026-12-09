@@ -65,9 +65,19 @@
                 <Grid Grid.Row="0">
                     <DataGrid x:Name="RegistryFindingsGrid" ItemsSource="{Binding Findings}" SelectedItem="{Binding SelectedFinding}">
                         <DataGrid.Columns>
-                            <DataGridCheckBoxColumn Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="42" />
+                            <DataGridCheckBoxColumn Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="42"
+                                                    ElementStyle="{StaticResource DataGridCheckBoxElementStyle}"
+                                                    EditingElementStyle="{StaticResource DataGridCheckBoxEditingStyle}" />
                             <DataGridTextColumn Header="{h:Loc Common.Type}" Binding="{Binding Kind}" Width="150" IsReadOnly="True" />
-                            <DataGridTextColumn Header="{h:Loc Common.KeyPath}" Binding="{Binding FullKeyPath}" Width="*" IsReadOnly="True" />
+                            <DataGridTextColumn Header="{h:Loc Common.KeyPath}" Binding="{Binding FullKeyPath}" Width="*" IsReadOnly="True">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                        <Setter Property="Margin" Value="0,0,12,0" />
+                                        <Setter Property="VerticalAlignment" Value="Center" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
                             <DataGridTemplateColumn Header="{h:Loc Common.Risk}" Width="95">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -116,7 +126,7 @@
             <DockPanel>
                 <Button x:Name="BtnRegistryFix" DockPanel.Dock="Right" Style="{StaticResource PrimaryButtonStyle}"
                         Command="{Binding FixSelectedCommand}" Content="{h:Loc Registry.FixSelected}"
-                        IsEnabled="{Binding Findings.Count, Converter={StaticResource CountGtZero}}" />
+                        IsEnabled="{Binding HasSelectedFindings}" />
                 <StackPanel VerticalAlignment="Center">
                     <CheckBox IsChecked="{Binding AlsoCreateRestorePoint}" Margin="0,0,0,2">
                         <TextBlock Text="{h:Loc Registry.AlsoRestorePoint}" TextWrapping="Wrap" />

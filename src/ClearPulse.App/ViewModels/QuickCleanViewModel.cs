@@ -19,8 +19,8 @@ public sealed partial class QuickCleanCategoryViewModel : ObservableObject
     [ObservableProperty] private long _totalBytes;
     [ObservableProperty] private string _sizeText = "0 B";
 
-    public string Title { get; }
-    public string Description { get; }
+    [ObservableProperty] private string _title;
+    [ObservableProperty] private string _description;
     public string IconPath { get; }
 
     /// <summary>Windows system areas — the ones worth a restore point before cleaning.</summary>
@@ -31,8 +31,8 @@ public sealed partial class QuickCleanCategoryViewModel : ObservableObject
     public QuickCleanCategoryViewModel(CleanupCategoryItem model, string title, string description, string sizeText)
     {
         Model = model;
-        Title = title;
-        Description = description;
+        _title = title;
+        _description = description;
         SizeText = sizeText;
         IconPath = IconFor(model.Id);
         IsSystemCategory = string.Equals(model.GroupKey, "Windows", StringComparison.Ordinal);
@@ -107,6 +107,17 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
             Categories.Add(vm);
         }
 
+        _loc.PropertyChanged += (_, _) =>
+        {
+            foreach (var c in Categories)
+            {
+                c.Title = _loc[c.Model.TitleKey];
+                c.Description = _loc[c.Model.DescriptionKey];
+                c.SizeText = ByteSizeFormatter.Format(c.TotalBytes, _loc.CurrentLanguageCode);
+            }
+            RefreshSelection();
+        };
+
         RefreshSelection();
     }
 
@@ -115,7 +126,18 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
     private void OnCategoryChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(QuickCleanCategoryViewModel.IsIncluded))
+            _loc.PropertyChanged += (_, _) =>
+        {
+            foreach (var c in Categories)
+            {
+                c.Title = _loc[c.Model.TitleKey];
+                c.Description = _loc[c.Model.DescriptionKey];
+                c.SizeText = ByteSizeFormatter.Format(c.TotalBytes, _loc.CurrentLanguageCode);
+            }
             RefreshSelection();
+        };
+
+        RefreshSelection();
     }
 
     partial void OnIsScanningChanged(bool value) => OnPropertyChanged(nameof(IsBusy));
@@ -173,7 +195,18 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
             }
 
             HasResults = true;
+            _loc.PropertyChanged += (_, _) =>
+        {
+            foreach (var c in Categories)
+            {
+                c.Title = _loc[c.Model.TitleKey];
+                c.Description = _loc[c.Model.DescriptionKey];
+                c.SizeText = ByteSizeFormatter.Format(c.TotalBytes, _loc.CurrentLanguageCode);
+            }
             RefreshSelection();
+        };
+
+        RefreshSelection();
 
             if (result.TotalFiles == 0)
                 StatusMessage = _loc["QuickClean.NothingFound"];

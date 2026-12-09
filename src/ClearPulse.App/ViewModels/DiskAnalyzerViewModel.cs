@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using ClearPulse.App.Services;
 using ClearPulse.Core.Helpers;
@@ -96,7 +97,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
                 LargestFiles.Add(lf);
 
             SetCurrentNode(res.RootNode, pushHistory: false);
-            StatusMessage = $"{res.TotalFiles:N0} files analyzed in {res.Duration.TotalSeconds:0.1}s · Total: {ByteSizeFormatter.Format(res.RootNode.SizeBytes, _loc.CurrentLanguageCode)}";
+            StatusMessage = $"{res.TotalFiles:N0} files analyzed in {res.Duration.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture)}s · Total: {ByteSizeFormatter.Format(res.RootNode.SizeBytes, _loc.CurrentLanguageCode)}";
         }
         catch (OperationCanceledException)
         {

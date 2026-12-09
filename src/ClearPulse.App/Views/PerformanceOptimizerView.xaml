@@ -80,7 +80,8 @@
                         <DataGridTextColumn Header="{h:Loc Common.Process}" Binding="{Binding Name}" Width="1.2*" IsReadOnly="True" />
                         <DataGridTextColumn Header="{h:Loc Common.Pid}" Binding="{Binding ProcessId}" Width="75" IsReadOnly="True" />
                         <DataGridTextColumn Header="{h:Loc Common.MemoryWorkingSet}" Binding="{Binding WorkingSetBytes, Converter={StaticResource ByteSize}}" Width="180" IsReadOnly="True" />
-                        <DataGridCheckBoxColumn Header="{h:Loc Common.Protected}" Binding="{Binding IsProtectedSystemProcess}" Width="100" IsReadOnly="True" />
+                        <DataGridCheckBoxColumn Header="{h:Loc Common.Protected}" Binding="{Binding IsProtectedSystemProcess}" Width="100" IsReadOnly="True"
+                                                ElementStyle="{StaticResource DataGridCheckBoxElementStyle}" />
                         <DataGridTextColumn Header="{h:Loc Common.Location}" Binding="{Binding ExecutablePath}" Width="2*" IsReadOnly="True" />
                     </DataGrid.Columns>
                 </DataGrid>

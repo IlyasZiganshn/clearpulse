@@ -1,5 +1,38 @@
 # ClearPulse — Visual QA Report
 
+## 1.0.1 UI & Verification Addendum (2026-12-08)
+
+Following the initial `1.0.0` release audit below, the UI, theme tokens, empty states, and control
+templates received a dedicated visual polish pass verified against both `1240×780` and minimum
+`1000×660` windows across Light/Dark themes and English/Russian catalogues.
+
+| Check | Scope | Latest Result |
+| --- | --- | --- |
+| Release build | `dotnet build ClearPulse.sln -c Release -warnaserror` | Succeeded, 0 warnings, 0 errors |
+| Unit / integration tests | `dotnet test tests/ClearPulse.Tests` | 21 passed, 0 failed, 0 skipped |
+| UI automation E2E | `pytest -v` (`tests/e2e/tests/test_clearpulse_e2e.py`) | 11 passed, 0 failed |
+| Objective frame metrics | `frame_metrics.py` across 6 curated PNGs in `docs/screenshots/` & QA renders | `automatedFlags: []` across all captures |
+| Independent visual review | Separate reviewer inspection across Dark/Light, EN/RU, `1240×780` & `1000×660` | `PASS` (0 Critical, 0 Noticeable) |
+| Locale key parity | `Strings.en-US.json` vs `Strings.ru-RU.json` | 358 keys each, 100% parity |
+
+### Key 1.0.1 visual fixes
+
+- Darkened Dark-theme `AccentPrimaryColor` (`#238636`) for button label contrast and added
+  `AccentTextBrush` for inline text and vector icons; removed global `TextBlock` foreground override
+  that darkened text on Light primary buttons.
+- Replaced unstyled `CheckBox` and `DataGridCheckBoxColumn` templates (which rendered unchecked dark
+  boxes as solid white squares) with custom 16×16 Fluent styles.
+- Compacted sidebar navigation (`236px` width, `29px` item height) and Dashboard margins so all 15
+  sections, telemetry cards, and Quick Actions fit cleanly at `1000×660`.
+- Added domain-specific empty states and action-enable guards across Disk Analyzer, Registry
+  Cleaner, Duplicate Finder, Health Check, and Backup & Restore, plus slim 9px themed scrollbars.
+- Fixed custom numeric formatting typos (`:0.1` rendering `991%` / `01s`) in Disk Analyzer and synced
+  top-bar language badges plus Quick Clean category localization on live language switches.
+
+---
+
+## Initial 1.0.0 Release Audit Baseline
+
 Product: ClearPulse 1.0.0 (WPF, .NET 10, `win-x64`)
 QA date: 2026-12-06
 Evidence root: `artifacts/visual-qa/`

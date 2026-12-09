@@ -15,7 +15,7 @@ body:
     attributes:
       label: ClearPulse version
       description: Shown in Settings, or right-click `ClearPulse.exe` → Properties → Details.
-      placeholder: 1.0.0
+      placeholder: 1.0.1
     validations:
       required: true
 

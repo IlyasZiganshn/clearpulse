@@ -53,8 +53,10 @@
                         <DataGridTextColumn Header="{h:Loc Backup.Col.Created}" Binding="{Binding CreatedAtUtc, StringFormat={}{0:u}}" Width="150" IsReadOnly="True" />
                         <DataGridTextColumn Header="{h:Loc Common.Summary}" Binding="{Binding Title}" Width="1.4*" MinWidth="150" IsReadOnly="True" />
                         <DataGridTextColumn Header="{h:Loc Common.Size}" Binding="{Binding FileSizeBytes, Converter={StaticResource ByteSize}}" Width="90" IsReadOnly="True" />
-                        <DataGridCheckBoxColumn Header="{h:Loc Common.Verified}" Binding="{Binding IsVerified}" Width="130" IsReadOnly="True" />
-                        <DataGridCheckBoxColumn Header="{h:Loc Common.Restored}" Binding="{Binding IsRestored}" Width="150" IsReadOnly="True" />
+                        <DataGridCheckBoxColumn Header="{h:Loc Common.Verified}" Binding="{Binding IsVerified}" Width="130" IsReadOnly="True"
+                                                ElementStyle="{StaticResource DataGridCheckBoxElementStyle}" />
+                        <DataGridCheckBoxColumn Header="{h:Loc Common.Restored}" Binding="{Binding IsRestored}" Width="150" IsReadOnly="True"
+                                                ElementStyle="{StaticResource DataGridCheckBoxElementStyle}" />
                         <DataGridTemplateColumn Header="{h:Loc Common.Actions}" Width="170">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
@@ -95,7 +97,8 @@
                         <DataGridTextColumn Header="{h:Loc Common.Action}" Binding="{Binding Action}" Width="140" IsReadOnly="True" />
                         <DataGridTextColumn Header="{h:Loc Common.Summary}" Binding="{Binding Summary}" Width="*" IsReadOnly="True" />
                         <DataGridTextColumn Header="{h:Loc Common.Size}" Binding="{Binding BytesAffected, Converter={StaticResource ByteSize}}" Width="95" IsReadOnly="True" />
-                        <DataGridCheckBoxColumn Header="OK" Binding="{Binding Success}" Width="55" IsReadOnly="True" />
+                        <DataGridCheckBoxColumn Header="OK" Binding="{Binding Success}" Width="55" IsReadOnly="True"
+                                                ElementStyle="{StaticResource DataGridCheckBoxElementStyle}" />
                     </DataGrid.Columns>
                 </DataGrid>
                 <TextBlock Text="{h:Loc Dashboard.NoActivity}" Foreground="{DynamicResource TextSecondaryBrush}"

@@ -1,3 +1,5 @@
+using System.ComponentModel;
+
 namespace ClearPulse.Core.Models;
 
 public enum RegistryIssueKind
@@ -9,8 +11,10 @@ public enum RegistryIssueKind
     DeadMuiCache
 }
 
-public sealed class RegistryFinding
+public sealed class RegistryFinding : INotifyPropertyChanged
 {
+    private bool _isSelected;
+
     public string Id { get; init; } = Guid.NewGuid().ToString("N");
     public RegistryIssueKind Kind { get; init; }
     public string Hive { get; init; } = string.Empty;
@@ -20,8 +24,21 @@ public sealed class RegistryFinding
     public string Reason { get; init; } = string.Empty;
     public RiskLevel Risk { get; init; } = RiskLevel.Review;
     public bool RequiresElevation { get; init; }
-    public bool IsSelected { get; set; }
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (_isSelected == value) return;
+            _isSelected = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
+        }
+    }
+
     public string FullKeyPath => $"{Hive}\\{SubKeyPath}";
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 }
 
 public sealed record RegistryCleanupResult(

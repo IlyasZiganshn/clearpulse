@@ -138,7 +138,9 @@
                     <DataGrid x:Name="CleanupFilesGrid" ItemsSource="{Binding DisplayedFiles}" BorderThickness="0"
                               Visibility="{Binding HasAnalyzed, Converter={StaticResource BoolToVis}}">
                         <DataGrid.Columns>
-                            <DataGridCheckBoxColumn Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="44" />
+                            <DataGridCheckBoxColumn Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="44"
+                                                    ElementStyle="{StaticResource DataGridCheckBoxElementStyle}"
+                                                    EditingElementStyle="{StaticResource DataGridCheckBoxEditingStyle}" />
                             <DataGridTextColumn Header="{h:Loc Common.Location}" Binding="{Binding FullPath}" Width="*" IsReadOnly="True" />
                             <DataGridTextColumn Header="{h:Loc Common.Size}" Binding="{Binding SizeBytes, Converter={StaticResource ByteSize}}" Width="110" IsReadOnly="True" />
                         </DataGrid.Columns>

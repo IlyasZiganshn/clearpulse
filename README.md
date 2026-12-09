@@ -1,19 +1,26 @@
 <div align="center">
 
+<img src="docs/assets/clearpulse-logo.png" alt="ClearPulse logo" width="76" />
+
 # ClearPulse
 
-**Windows maintenance, cleanup and optimization — fast, transparent, reversible.**
+**Windows maintenance, cleanup, and optimization — fast, local, reversible.**
 
-A native WPF desktop app for Windows 10 and 11. It scans first, shows you exactly what it found,
-and only removes what you leave selected. Registry changes are backed up before they happen, and
-system-area cleanups offer a restore point first.
+A native WPF desktop utility for Windows 10 and 11. It scans first, shows every finding,
+writes verified `.reg` backups before touching the registry, and removes only what you leave checked.
 
 [![Latest release](https://img.shields.io/github/v/release/IlyasZiganshn/clearpulse?label=latest&sort=semver&color=2ea043)](https://github.com/IlyasZiganshn/clearpulse/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/IlyasZiganshn/clearpulse/total)](https://github.com/IlyasZiganshn/clearpulse/releases)
 [![Build](https://github.com/IlyasZiganshn/clearpulse/actions/workflows/ci.yml/badge.svg)](https://github.com/IlyasZiganshn/clearpulse/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Download](#download) · [Screenshots](#screenshots) · [Safety](#safety-model) · [Build from source](#build-from-source)
+English · [Русский](README.ru.md)
+
+[Download](#download) · [Screenshots](#screenshots) · [Modules](#modules) · [Safety model](#safety-model) · [Build from source](#build-from-source)
+
+<br />
+
+<img src="docs/screenshots/dashboard-dark.png" alt="ClearPulse System Overview in dark theme" width="880" />
 
 </div>
 
@@ -21,186 +28,181 @@ system-area cleanups offer a restore point first.
 
 ## Download
 
-Everything is published on the [releases page](https://github.com/IlyasZiganshn/clearpulse/releases/latest).
-Two ways to install, both self-contained — **no .NET runtime needed**.
+Binaries live on the [releases page](https://github.com/IlyasZiganshn/clearpulse/releases/latest).
+Both distributions are self-contained — **no separate .NET runtime required**.
 
-### Option 1 — one line in PowerShell
+### One-line PowerShell install
 
 ```powershell
 irm https://github.com/IlyasZiganshn/clearpulse/releases/latest/download/install.ps1 | iex
 ```
 
-The script resolves the newest release, downloads it, **verifies its SHA-256 checksum** against the
-release's `SHA256SUMS.txt`, and installs. Run PowerShell as administrator for the standard install,
-or add `-Portable` for a per-user install that needs no elevation:
+`install.ps1` resolves the latest release, downloads the archive or MSI, **checks its SHA-256 hash**
+against `SHA256SUMS.txt`, and installs. Run an elevated PowerShell for a per-machine MSI install, or
+pass `-Portable` for a per-user folder install without UAC:
 
 ```powershell
 & ([scriptblock]::Create((irm https://github.com/IlyasZiganshn/clearpulse/releases/latest/download/install.ps1))) -Portable
 ```
 
-### Option 2 — download and run
+### Direct downloads
 
-| File | Size | What it is |
+| File | Size | Notes |
 | --- | --- | --- |
-| `ClearPulse-1.0.0-win-x64.msi` | ~52 MB | Installer. Per-machine install in `Program Files`, Start Menu shortcut, normal uninstall entry. |
-| `ClearPulse-1.0.0-win-x64-portable.zip` | ~64 MB | Portable. Unpack anywhere, run `ClearPulse.exe`, no registry footprint. |
-| `SHA256SUMS.txt` | 1 KB | Checksums for both files above. |
+| `ClearPulse-1.0.1-win-x64.msi` | ~52 MB | Per-machine installer (`Program Files`), Start Menu shortcut, standard uninstall entry. |
+| `ClearPulse-1.0.1-win-x64-portable.zip` | ~64 MB | Portable archive — extract anywhere and launch `ClearPulse.exe`. |
+| `SHA256SUMS.txt` | 1 KB | Published checksums for both release artifacts. |
 
-Verify a download before running it:
+Verify an installer before running it:
 
 ```powershell
-Get-FileHash .\ClearPulse-1.0.0-win-x64.msi -Algorithm SHA256
+Get-FileHash .\ClearPulse-1.0.1-win-x64.msi -Algorithm SHA256
 ```
 
-> **Unsigned build.** ClearPulse is not code-signed yet, so Windows SmartScreen shows
-> "Windows protected your PC" on first run. Click *More info → Run anyway*, or verify the checksum
-> first — that is the check the signature would otherwise provide. See
-> [docs/RELEASE_AND_SIGNING.md](docs/RELEASE_AND_SIGNING.md) for the signing plan.
+> **Unsigned binaries.** Releases are not Authenticode-signed yet, so Windows SmartScreen displays
+> *"Windows protected your PC"* on first launch. Compare against `SHA256SUMS.txt`, then choose
+> *More info → Run anyway*. Signing setup is documented in [docs/RELEASE_AND_SIGNING.md](docs/RELEASE_AND_SIGNING.md).
 
-**Requirements:** Windows 10 (1809+) or Windows 11, 64-bit. Administrator rights are requested only
-for operations that need them (per-machine install, registry changes, system restore points).
-
-The one-line install above downloads a script and runs it, so it needs PowerShell. If your security
-policy blocks that, either use the explicit download below or run the script's actions by hand — it
-only downloads the MSI, checks its SHA-256 against `SHA256SUMS.txt`, and runs `msiexec`.
+**System requirements:** 64-bit Windows 10 (1809+) or Windows 11. Runs as a standard user and asks
+for elevation only when an action needs it (per-machine install, HKLM writes, restore points, DISM).
 
 ---
 
 ## Screenshots
 
-| Dashboard (light) | Dashboard (dark) |
+| Quick Clean (Dark, EN) | Quick Clean (Light, RU) |
 | --- | --- |
-| ![Dashboard light](docs/screenshots/dashboard-light.png) | ![Dashboard dark](docs/screenshots/dashboard-dark.png) |
+| ![Quick Clean scan results](docs/screenshots/quick-clean-results.png) | ![Quick Clean in Russian light theme](docs/screenshots/quick-clean-ru.png) |
 
-| Quick Clean — scan, keep what you want, clean | Registry cleaner with risk classification |
+| Disk Analyzer (treemap & breakdown) | Registry Cleaner (audit & key inspector) |
 | --- | --- |
-| ![Quick Clean results](docs/screenshots/quick-clean-results.png) | ![Registry cleaner](docs/screenshots/registry-cleaner.png) |
+| ![Disk Analyzer treemap](docs/screenshots/disk-analyzer.png) | ![Registry Cleaner audit](docs/screenshots/registry-cleaner.png) |
 
-| Disk analyzer | Russian UI, light theme |
-| --- | --- |
-| ![Disk analyzer](docs/screenshots/disk-analyzer.png) | ![Russian localisation](docs/screenshots/quick-clean-ru.png) |
+<details>
+<summary>Dashboard in Light theme</summary>
+
+<p align="center">
+  <img src="docs/screenshots/dashboard-light.png" alt="ClearPulse System Overview in light theme" width="840" />
+</p>
+
+</details>
 
 ---
 
-## What it does
+## Modules
 
-**Quick Clean** is the one-pass path: scan, review, exclude what you want to keep, clean. Everything
-else is available when you need it.
+ClearPulse includes **15 screens** across cleanup, system inspection, and recovery:
 
 | Module | What it does |
 | --- | --- |
-| Quick Clean | Guided scan and cleanup across the usual space consumers, with per-category opt-out |
-| Health Check | Read-only assessment of disk, startup and update state with per-finding explanations |
-| Custom Cleanup | Point it at any folder, preview matches, remove what you select |
-| Registry Cleaner | Conservative scan, risk-classified findings, `.reg` backup required before any change |
-| Uninstaller | Inventory of installed programs with publisher, size and silent-uninstall support |
-| Startup Manager | Enable or disable startup entries, system entries marked and protected |
-| Privacy Sweeper | Browser cache, cookies and history across installed browsers |
-| Disk Analyzer | Treemap and table views of what is actually using space |
-| Duplicate Finder | SHA-256 based duplicate detection — identical content, not similar names |
-| Performance Optimizer | Process memory view with system processes protected from termination |
-| Maintenance | DISM component cleanup and Windows Update cache maintenance, with restore point offer |
-| System Information | CPU, memory, GPUs, disks, volumes, network adapters |
-| Backup & Restore | Registry backup history and Windows restore point creation |
-| Settings | Light/dark theme, English/Russian, scan scope, confirmation behaviour |
+| **Quick Clean** | Guided single-pass scan with per-category toggles, file preview, and restore-point prompt |
+| **Dashboard** | Live CPU, RAM, and drive telemetry, quick actions, and recent maintenance history |
+| **Health Check** | Read-only pass across temp files, browser caches, startup items, and Windows maintenance |
+| **Custom Cleanup** | Targeted Windows and app cache selection with Recycle Bin or permanent deletion mode |
+| **Registry Cleaner** | Conservative scan for broken/orphaned entries; writes a `.reg` backup before any fix |
+| **Software Uninstaller** | Inventory of Win32/MSI and Store apps with leftover folder scanning |
+| **Startup Manager** | Enable or disable startup entries and scheduled tasks; system entries stay protected |
+| **Disk Analyzer** | Interactive folder treemap, file-type distribution, and Top 100 largest files |
+| **Duplicate Finder** | Exact SHA-256 content hashing (never matches by name alone) |
+| **System Information** | CPU, memory, GPUs, disks, volumes, and network adapters |
+| **System Maintenance** | DISM component store cleanup and Windows Update cache maintenance |
+| **Performance Optimizer** | Process memory overview; critical Windows processes are marked and blocked from termination |
+| **Privacy** | Selective clearing of browser caches, cookies, and browsing history |
+| **Backup & Restore** | Verified `.reg` snapshots, operation audit logs, and System Restore point creation |
+| **Settings** | Runtime Light/Dark theme, English/Russian UI (`358` keys each), exclusions, and rules |
 
-Everything is local. ClearPulse makes no network calls with your data and has no telemetry.
+Everything runs locally. ClearPulse makes no network requests with your data and contains no telemetry.
 
 ---
 
 ## Safety model
 
-The design rule is that nothing destructive happens without a preview, a confirmation, and a way
-back.
+No destructive operation runs without a preview, explicit confirmation, and a recovery path where
+Windows supports one. Full implementation details are in [docs/SAFETY.md](docs/SAFETY.md).
 
-- **Scan before act.** Every cleanup flow populates a results list first; nothing is removed during
-  the scan.
-- **You opt out, not in.** Quick Clean pre-selects only categories that are safe to remove. Anything
-  risky starts excluded.
-- **Registry writes are backed up.** A `.reg` backup is written to `%LOCALAPPDATA%\ClearPulse\Backups`
-  and verified before a change is applied, and it can be restored from inside the app.
-- **System areas offer a restore point.** When the selection touches Windows system locations, a
-  *Create a restore point first* option appears, checked by default.
-- **Protected paths.** Known system-critical paths are guarded and cannot be selected for deletion.
-- **Least privilege.** The app runs as a standard user and elevates only for the operation that
-  needs it.
+- **Read-only scans.** Scanning populates results only; nothing is modified until you confirm.
+- **Safe defaults.** Quick Clean pre-selects safe cache and temp categories. Logs, Recycle Bin,
+  and browser history start unchecked or live in separate tools.
+- **Mandatory `.reg` backups.** Every Registry Cleaner change first writes and verifies a `.reg`
+  snapshot under `%LOCALAPPDATA%\ClearPulse\Backups`, restorable from inside the app.
+- **Restore point option.** Cleaning Windows system areas offers a System Restore point first.
+- **Protected-path guards.** `ProtectedPathGuard` blocks drive roots, Windows system prefixes,
+  critical registry hives, and user-defined exclusions.
+- **Minimum privilege.** Runs unprivileged by default and elevates only per operation.
 
-QA for the current release — screenshot evidence, fix list and verdict — is in
-[artifacts/visual-qa/report.md](docs/visual-qa-report.md).
+Visual QA notes and screenshot verification history live in [docs/visual-qa-report.md](docs/visual-qa-report.md).
 
 ---
 
 ## Updating and uninstalling
 
-Update by running the installer for a newer version: MSI major upgrades are handled automatically
-and your settings and registry backups in `%LOCALAPPDATA%\ClearPulse` are preserved.
+Install a newer MSI over an existing one — major upgrades preserve settings and `.reg` backups in
+`%LOCALAPPDATA%\ClearPulse`.
 
-Uninstall from **Settings → Apps → ClearPulse**, or from PowerShell:
+Uninstall via **Settings → Apps → ClearPulse** or PowerShell:
 
 ```powershell
 Get-Package ClearPulse | Uninstall-Package
 ```
 
-Portable builds: delete the folder. Settings in `%LOCALAPPDATA%\ClearPulse` persist until you remove
-them yourself.
+Portable builds leave no registry entries; delete the extracted folder to remove the app.
 
 ---
 
 ## Build from source
 
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download) and, for packaging, the
-[WiX Toolset v5](https://wixtoolset.org/) (`dotnet tool install --global wix`).
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download) on Windows 10/11, plus
+[WiX Toolset v5](https://wixtoolset.org/) (`dotnet tool install --global wix --version 5.0.2`)
+when building the MSI.
 
 ```powershell
 dotnet restore ClearPulse.sln
-dotnet build ClearPulse.sln -c Release
+dotnet build ClearPulse.sln -c Release -warnaserror
 dotnet run --project src/ClearPulse.App/ClearPulse.App.csproj -c Release
 ```
 
-To produce the same artefacts the releases ship — self-contained `win-x64` build, MSI, portable ZIP,
-checksums and a manifest:
+Build the self-contained publish folder, WiX MSI, portable ZIP, checksums, and manifest into
+`artifacts/release/`:
 
 ```powershell
-.\scripts\release.ps1 -Version 1.0.0
+.\scripts\release.ps1 -Version 1.0.1
 ```
 
-Output lands in `artifacts/release/`. Details in
-[docs/RELEASE_AND_SIGNING.md](docs/RELEASE_AND_SIGNING.md).
+See [docs/RELEASE_AND_SIGNING.md](docs/RELEASE_AND_SIGNING.md) for CI release automation and code
+signing details.
 
 ### Testing
 
 ```powershell
-# Unit and integration tests (18)
+# Unit and integration tests (21)
 dotnet test tests/ClearPulse.Tests/ClearPulse.Tests.csproj -c Release
 
-# Desktop UI automation (7 scenarios, needs a published build)
+# Desktop UI automation (11 scenarios against a published binary)
 pip install -r tests/e2e/requirements.txt
 $env:APP_PATH = "artifacts\release\app\win-x64\ClearPulse.exe"
-python -m pytest tests/e2e/tests -q
+python -m pytest tests/e2e/tests -v
 ```
 
-### Project structure
+### Project layout
 
-```
-src/ClearPulse.Core            Domain models, service contracts, protected-path guards
-src/ClearPulse.Infrastructure  Windows services: cleanup, registry, backups, disks, localization
-src/ClearPulse.App             WPF shell, MVVM view models, themes, custom controls
-tests/ClearPulse.Tests         xUnit suite
-tests/e2e                      pywinauto UI automation suite
-installer/wix                  WiX v5 MSI definition
-scripts                        Release packaging, signing, QA capture tools
-docs                           Release notes, signing guide, QA report
+```text
+src/ClearPulse.Core            Domain models, service contracts, ProtectedPathGuard
+src/ClearPulse.Infrastructure  Windows services: cleanup, registry audit, backups, localization
+src/ClearPulse.App             WPF shell, MVVM view models, Light/Dark themes, controls
+tests/ClearPulse.Tests         xUnit unit & integration suite
+tests/e2e                      pywinauto desktop UI test suite
+installer/wix                  WiX v5 MSI installer definition
+scripts                        Release packaging, signing, and screenshot capture helpers
+docs                           Safety model, release guide, QA report, and screenshots
 ```
 
-Built with C# and .NET 10 LTS, WPF, MVVM via `CommunityToolkit.Mvvm`, and dependency injection.
+Built with C#, .NET 10, WPF, `CommunityToolkit.Mvvm`, and `Microsoft.Extensions.DependencyInjection`.
 
 ---
 
-## Contributing
+## Contributing & License
 
-Bug reports and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Security issues
-should go through [SECURITY.md](SECURITY.md) rather than the public issue tracker.
+Pull requests and bug reports are welcome — read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+Report security or path-guard bypass bugs privately via [SECURITY.md](SECURITY.md).
 
-## License
-
-MIT — see [LICENSE](LICENSE). Use it, fork it, ship it; just keep the copyright notice.
+Licensed under the [MIT License](LICENSE).

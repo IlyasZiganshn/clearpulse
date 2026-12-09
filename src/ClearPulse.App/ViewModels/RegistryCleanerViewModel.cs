@@ -25,6 +25,7 @@ public sealed partial class RegistryCleanerViewModel : ObservableObject
     [ObservableProperty] private bool _alsoCreateRestorePoint;
     [ObservableProperty] private string _statusMessage = string.Empty;
     [ObservableProperty] private RegistryFinding? _selectedFinding;
+    [ObservableProperty] private bool _hasSelectedFindings;
 
     public ObservableCollection<RegistryFinding> Findings { get; } = [];
 
@@ -66,7 +67,16 @@ public sealed partial class RegistryCleanerViewModel : ObservableObject
             var progress = new Progress<string>(msg => StatusMessage = msg);
             var list = await _registry.ScanAsync(kinds, progress, _cts.Token);
             foreach (var item in list)
+            {
+                item.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(RegistryFinding.IsSelected))
+                        UpdateSelectionState();
+                };
                 Findings.Add(item);
+            }
+
+            UpdateSelectionState();
 
             SelectedFinding = Findings.FirstOrDefault();
             StatusMessage = Findings.Count == 0
@@ -173,12 +183,16 @@ public sealed partial class RegistryCleanerViewModel : ObservableObject
         }
         Findings.Remove(SelectedFinding);
         SelectedFinding = Findings.FirstOrDefault();
+        UpdateSelectionState();
     }
 
     private void RefreshBindings()
     {
-        var snapshot = Findings.ToList();
-        Findings.Clear();
-        foreach (var item in snapshot) Findings.Add(item);
+        UpdateSelectionState();
+    }
+
+    private void UpdateSelectionState()
+    {
+        HasSelectedFindings = Findings.Any(f => f.IsSelected);
     }
 }

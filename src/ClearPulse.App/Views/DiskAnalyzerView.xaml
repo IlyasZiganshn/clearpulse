@@ -22,7 +22,7 @@
             </StackPanel>
             <WrapPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="16,0,0,0">
                 <TextBlock Text="{h:Loc Disk.SelectDrive}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <ComboBox x:Name="DiskDriveCombo" Width="190" ItemsSource="{Binding AvailableRoots}" SelectedItem="{Binding SelectedDrivePath}" Margin="0,0,8,0" />
+                <ComboBox x:Name="DiskDriveCombo" Width="220" ItemsSource="{Binding AvailableRoots}" SelectedItem="{Binding SelectedDrivePath}" Margin="0,0,8,0" />
                 <Button x:Name="BtnDiskPickFolder" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding PickCustomFolderCommand}" Content="..." Margin="0,0,8,0" />
                 <Button x:Name="BtnDiskCancel" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding CancelCommand}" Content="{h:Loc Common.Cancel}"
                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" Margin="0,0,8,0" />
@@ -112,7 +112,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="{h:Loc Common.Name}" Binding="{Binding Name}" Width="1.8*" IsReadOnly="True" />
                         <DataGridTextColumn Header="{h:Loc Common.Size}" Binding="{Binding SizeBytes, Converter={StaticResource ByteSize}}" Width="110" IsReadOnly="True" />
-                        <DataGridTextColumn Header="%" Binding="{Binding PercentageOfParent, StringFormat={}{0:0.1}%}" Width="75" IsReadOnly="True" />
+                        <DataGridTextColumn Header="%" Binding="{Binding PercentageOfParent, StringFormat={}{0:F1}%}" Width="75" IsReadOnly="True" />
                         <DataGridTextColumn Header="{h:Loc Disk.Files}" Binding="{Binding FileCount, StringFormat={}{0:N0}}" Width="90" IsReadOnly="True" />
                     </DataGrid.Columns>
                     <DataGrid.ContextMenu>
