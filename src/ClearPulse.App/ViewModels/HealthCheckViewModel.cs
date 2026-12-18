@@ -107,8 +107,8 @@ public sealed partial class HealthCheckViewModel : ObservableObject
         var confirmed = _dialog.Confirm(new ConfirmationRequest(
             _loc["Cleanup.ConfirmTitle"],
             _loc.Format("Cleanup.ConfirmMsg", filesToClean.Count, ByteSizeFormatter.Format(totalBytes, _loc.CurrentLanguageCode)),
-            mode == CleanupDeletionMode.RecycleBin ? _loc["Disk.SendToRecycle"] : _loc["Common.Clean"],
-            RiskLevel.Safe,
+            mode == CleanupDeletionMode.RecycleBin ? _loc["Disk.SendToRecycle"] : _loc["Cleanup.Mode.Permanent"],
+            mode == CleanupDeletionMode.Permanent ? RiskLevel.Advanced : RiskLevel.Safe,
             filesToClean.Take(25).Select(f => f.FullPath).ToList(),
             _loc["Health.ProtectedNote"],
             IsDestructive: mode == CleanupDeletionMode.Permanent));

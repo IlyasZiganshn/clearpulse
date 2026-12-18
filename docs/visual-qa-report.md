@@ -1,5 +1,19 @@
 # ClearPulse — Visual QA Report
 
+## 1.1.0 - Windows 11 x64, December 18, 2026
+
+The desktop suite covers 15 screens, EN/RU switching, theme selection, dashboard navigation, cleanup confirmation and cancellation, and cleanup of seeded browser cache files. Run it with the commands in the README. Windows restore point creation is a separate integration test and was excluded from this local run.
+
+Visual review covered all 15 sections in Russian at the minimum window size and selected light and dark English views. Screenshots use a temporary profile, sample files, real system statistics, and the advanced tools toggle. The capture tools write to the ignored artifacts/visual-qa directory. Launch the published binary through the following scripts.
+
+~~~powershell
+python tests/visual/visual_qa_capture.py --phase review --theme light --lang ru --size 1000x660
+python tests/visual/visual_qa_capture.py --phase review --theme dark --lang en --size 1550x975
+python tests/visual/visual_qa_quickclean_flow.py --theme light --lang ru
+~~~
+
+## Historical checks
+
 ## 1.0.1 UI & Verification Addendum (2026-12-08)
 
 Following the initial `1.0.0` release audit below, the UI, theme tokens, empty states, and control
@@ -38,7 +52,7 @@ QA date: 2026-12-06
 Evidence root: `artifacts/visual-qa/`
 
 > The screenshot set referenced throughout (116 captures plus flow evidence) is produced by
-> `scripts/visual_qa_capture.py` and `scripts/visual_qa_quickclean_flow.py` and is not committed to
+> `tests/visual/visual_qa_capture.py` and `tests/visual/visual_qa_quickclean_flow.py` and is not committed to
 > the repository — it is regenerated per release. A curated selection is included under
 > [`docs/screenshots`](screenshots) and in the README. Paths beginning with `artifacts/visual-qa/`
 > below refer to that local, reproducible evidence.
@@ -63,7 +77,7 @@ uninstalled, and no optimization was applied. Every destructive control was exer
 confirmation dialog — the dialog was inspected, then dismissed or cancelled — so the safety
 behaviour was verified without side effects on the machine.
 
-Method. Screenshots were captured by `scripts/visual_qa_capture.py`, which launches
+Method. Screenshots were captured by `tests/visual/visual_qa_capture.py`, which launches
 `artifacts/release/app/win-x64/ClearPulse.exe` inside an isolated environment: `LOCALAPPDATA`,
 `APPDATA` and `TEMP` are redirected into `artifacts/visual-qa/_sandbox/`, and `settings.json` is
 seeded per run with an explicit `LanguageCode` (`en-US` / `ru-RU`) and `AppThemeMode`
@@ -73,7 +87,7 @@ sandbox also holds a seeded set of disposable files and directories, so scan res
 reproducible and no real user data is enumerated during QA.
 
 The guided Quick Clean flow was captured separately by
-`scripts/visual_qa_quickclean_flow.py`, which walks the flow state by state and screenshots each
+`tests/visual/visual_qa_quickclean_flow.py`, which walks the flow state by state and screenshots each
 state before continuing, so the evidence records the transitions rather than only the endpoints.
 
 Naming convention: `<module>_<theme>_<language>_<width>x<height>.png`. Before/after captures live in

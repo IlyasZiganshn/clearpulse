@@ -98,6 +98,7 @@ public sealed class AppSettings
     public bool CompactTableRows { get; set; }
     public bool SkipLockedFilesSilently { get; set; } = true;
     public bool CheckUpdatesManuallyOnly { get; set; } = true;
+    public bool AdvancedMode { get; set; }
     public DateTime? LastHealthCheckUtc { get; set; }
     public DateTime? LastCleanupUtc { get; set; }
     public List<string> ExcludedPaths { get; set; } = [];

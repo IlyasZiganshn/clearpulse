@@ -1,211 +1,219 @@
 <UserControl x:Class="ClearPulse.App.Views.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:ClearPulse.App.Converters"
              xmlns:h="clr-namespace:ClearPulse.App.Helpers">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid Margin="22,14,22,16">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-
+    <UserControl.Resources>
+        <conv:DriveRingConverter x:Key="DriveRing" />
+        <Style x:Key="OverviewButton" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                                CornerRadius="6" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="White" />
+                                <Setter Property="Foreground" Value="#0A3A35" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.8" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="DashboardAction" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="14,12" />
+            <Setter Property="MinHeight" Value="62" />
+            <Setter Property="Margin" Value="0,0,0,7" />
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,20,24,18">
             <!-- Page Header -->
             <DockPanel Grid.Row="0" Margin="0,0,0,12">
                 <Button x:Name="BtnDashboardRefresh" DockPanel.Dock="Right" Style="{StaticResource SecondaryButtonStyle}"
                         Command="{Binding RefreshCommand}" Content="{h:Loc Common.Refresh}" VerticalAlignment="Center" />
                 <StackPanel>
-                    <TextBlock x:Name="DashboardTitle" Text="{h:Loc Dashboard.Title}" FontSize="24" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DashboardTitle" Text="{h:Loc Dashboard.Title}" FontSize="26" FontWeight="SemiBold" />
                     <TextBlock x:Name="DashboardWindowsLabel" Text="{Binding WindowsLabel}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" />
                 </StackPanel>
             </DockPanel>
 
-            <!-- Asymmetric 2-Column Overview -->
-            <Grid Grid.Row="1">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.8*" />
-                    <ColumnDefinition Width="16" />
-                    <ColumnDefinition Width="1*" MinWidth="280" />
-                </Grid.ColumnDefinitions>
-
-                <!-- Left Column -->
-                <StackPanel Grid.Column="0">
-                    <!-- Hero Status Banner -->
-                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12" Padding="16">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-
-                            <Border Width="48" Height="48" CornerRadius="24" Margin="0,0,16,0"
-                                    Background="{DynamicResource AccentSoftBrush}" VerticalAlignment="Top">
-                                <Path Width="24" Height="24" Stretch="Uniform" Fill="{DynamicResource AccentTextBrush}"
-                                      Data="M12,2 L4,5 V11 C4,16.5 7.4,21.4 12,23 C16.6,21.4 20,16.5 20,11 V5 L12,2 Z M10,16 L6.5,12.5 L7.9,11.1 L10,13.2 L16.1,7.1 L17.5,8.5 L10,16 Z" />
-                            </Border>
-
-                            <StackPanel Grid.Column="1">
-                                <TextBlock x:Name="DashboardHeroHeadline" Text="{Binding HeroHeadline}" FontSize="15.5" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                <WrapPanel Margin="0,6,0,0">
-                                    <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,16,2">
-                                        <Run Text="{h:Loc Dashboard.LastCheck}" />: <Run Text="{Binding LastCheckText, Mode=OneWay}" FontWeight="Medium" />
-                                    </TextBlock>
-                                    <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,2">
-                                        <Run Text="{h:Loc Dashboard.LastCleanup}" />: <Run Text="{Binding LastCleanupText, Mode=OneWay}" FontWeight="Medium" />
-                                    </TextBlock>
-                                </WrapPanel>
-                                <WrapPanel Margin="0,12,0,0">
-                                    <Button x:Name="BtnDashboardQuickClean" Style="{StaticResource PrimaryButtonStyle}" MinHeight="34" Padding="14,7" Margin="0,0,8,2"
-                                            Command="{Binding GoToQuickCleanCommand}" Content="{h:Loc Dashboard.QuickCleanTitle}" />
-                                    <Button x:Name="BtnDashboardRunHealthCheck" Style="{StaticResource SecondaryButtonStyle}" MinHeight="34" Padding="12,7" Margin="0,0,6,2"
-                                            Command="{Binding GoToHealthCheckCommand}" Content="{h:Loc Dashboard.RunHealthCheck}" />
-                                    <Button x:Name="BtnDashboardOpenCleanup" Style="{StaticResource GhostButtonStyle}" MinHeight="34" Padding="10,7" Margin="0,0,0,2"
-                                            Command="{Binding GoToCustomCleanupCommand}" Content="{h:Loc Dashboard.OpenCustomCleanup}" />
-                                </WrapPanel>
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-
-                    <!-- Storage & Live Telemetry Strip -->
-                    <Grid Margin="0,0,0,12">
+            <Border CornerRadius="12" Background="{DynamicResource OverviewBrush}" Padding="24,22">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.45*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock x:Name="DashboardHeroHeadline" Text="{Binding HeroHeadline}" FontSize="22"
+                                   FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" />
+                        <WrapPanel Margin="0,7,0,13">
+                            <TextBlock Foreground="#CEEAE7" Margin="0,0,15,3" FontSize="12">
+                                <Run Text="{h:Loc Dashboard.LastCheck}" /> <Run Text="{Binding LastCheckText, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock Foreground="#CEEAE7" FontSize="12">
+                                <Run Text="{h:Loc Dashboard.LastCleanup}" /> <Run Text="{Binding LastCleanupText, Mode=OneWay}" />
+                            </TextBlock>
+                        </WrapPanel>
+                        <WrapPanel>
+                            <Button x:Name="BtnDashboardQuickClean" Command="{Binding GoToQuickCleanCommand}"
+                                    Style="{StaticResource OverviewButton}" Content="{h:Loc Dashboard.QuickCleanTitle}"
+                                    Background="#95F3D0" Foreground="#0A3A35" BorderThickness="0" Padding="18,9" Margin="0,0,10,0" />
+                            <Button x:Name="BtnDashboardRunHealthCheck" Command="{Binding GoToHealthCheckCommand}"
+                                    Style="{StaticResource OverviewButton}" Content="{h:Loc Dashboard.RunHealthCheck}"
+                                    Background="#155252" BorderBrush="#719E9C" Padding="14,8" />
+                        </WrapPanel>
+                    </StackPanel>
+                    <Grid Grid.Column="1" VerticalAlignment="Center">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="10" />
-                            <ColumnDefinition Width="1.2*" />
-                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-
-                        <!-- System Drive -->
-                        <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Padding="13">
-                            <StackPanel>
-                                <TextBlock Text="{h:Loc Dashboard.SystemDrive}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding SystemDriveTitle}" FontWeight="SemiBold" FontSize="14.5" Margin="0,4,0,7" TextWrapping="Wrap" />
-                                <ProgressBar Value="{Binding SystemDriveUsedPercent, Mode=OneWay}" Maximum="100" Margin="0,0,0,7" />
-                                <TextBlock Text="{Binding SystemDriveSummary}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        <Grid Width="96" Height="96">
+                            <Ellipse Stroke="#386969" StrokeThickness="8" />
+                            <Ellipse Stroke="#73E8BF" StrokeThickness="8" RenderTransformOrigin="0.5,0.5"
+                                     StrokeDashArray="{Binding SystemDriveUsedPercent, Converter={StaticResource DriveRing}}">
+                                <Ellipse.RenderTransform>
+                                    <RotateTransform Angle="-90" />
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding SystemDriveUsedPercent, StringFormat={}{0:0}%}" FontSize="21"
+                                           Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                <TextBlock Text="{h:Loc Dashboard.Used}" Foreground="#CEEAE7" FontSize="12" HorizontalAlignment="Center" />
                             </StackPanel>
-                        </Border>
-
-                        <!-- CPU & RAM -->
-                        <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Padding="13">
-                            <StackPanel>
-                                <TextBlock Text="{h:Loc Dashboard.CpuMemory}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding CpuRamSummary}" FontWeight="SemiBold" FontSize="13.5" Margin="0,4,0,7" TextWrapping="Wrap" />
-                                <ProgressBar Value="{Binding RamPercent, Mode=OneWay}" Maximum="100" Margin="0,0,0,7" />
-                                <TextBlock FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap">
-                                    <Run Text="{h:Loc Dashboard.RamShort}" /> <Run Text="{Binding RamPercent, Mode=OneWay, StringFormat={}{0:0.#}%}" /> · <Run Text="{h:Loc Dashboard.CpuShort}" /> <Run Text="{Binding CpuPercent, Mode=OneWay, StringFormat={}{0:0.#}%}" />
-                                </TextBlock>
-                            </StackPanel>
-                        </Border>
-
-                        <!-- Installed & Startup -->
-                        <Border Grid.Column="4" Style="{StaticResource CardBorderStyle}" Padding="13">
-                            <StackPanel>
-                                <TextBlock Text="{h:Loc Dashboard.InstalledStartup}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding InstalledAppsText}" FontWeight="SemiBold" FontSize="14.5" Margin="0,4,0,7" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding StartupAppsText}" FontSize="12" Foreground="{DynamicResource AccentTextBrush}" FontWeight="Medium" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Border>
-                    </Grid>
-
-                    <!-- Quick Actions 2x2 -->
-                    <TextBlock Text="{h:Loc Dashboard.QuickActions}" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,8" />
-                    <UniformGrid Columns="2" Rows="2">
-                        <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,5,5" Padding="12,10" HorizontalContentAlignment="Left"
-                                Command="{Binding GoToCustomCleanupCommand}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Path Grid.Column="0" Width="16" Height="16" Stretch="Uniform" Fill="{DynamicResource AccentTextBrush}" VerticalAlignment="Top" Margin="0,2,10,0"
-                                      Data="M19.36,2.72 L20.78,4.14 L15.06,9.85 C16.13,11.39 16.28,13.24 15.38,14.44 L9.06,8.12 C10.26,7.22 12.11,7.37 13.65,8.44 L19.36,2.72 Z M5.93,17.57 C3.92,15.56 2.69,13.16 2.35,10.92 L7.23,8.83 L14.67,16.27 L12.58,21.15 C10.34,20.81 7.94,19.58 5.93,17.57 Z" />
-                                <StackPanel Grid.Column="1">
-                                    <TextBlock Text="{h:Loc Dashboard.Quick.TempTitle}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{h:Loc Dashboard.Quick.TempDesc}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                                </StackPanel>
-                            </Grid>
-                        </Button>
-                        <Button Style="{StaticResource SecondaryButtonStyle}" Margin="5,0,0,5" Padding="12,10" HorizontalContentAlignment="Left"
-                                Command="{Binding GoToStartupCommand}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Path Grid.Column="0" Width="16" Height="16" Stretch="Uniform" Fill="{DynamicResource AccentTextBrush}" VerticalAlignment="Top" Margin="0,2,10,0"
-                                      Data="M13,2 L3,14 H12 L11,22 L21,10 H12 L13,2 Z" />
-                                <StackPanel Grid.Column="1">
-                                    <TextBlock Text="{h:Loc Dashboard.Quick.StartupTitle}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{h:Loc Dashboard.Quick.StartupDesc}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                                </StackPanel>
-                            </Grid>
-                        </Button>
-                        <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,5,5,0" Padding="12,10" HorizontalContentAlignment="Left"
-                                Command="{Binding GoToDiskAnalyzerCommand}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Path Grid.Column="0" Width="16" Height="16" Stretch="Uniform" Fill="{DynamicResource AccentTextBrush}" VerticalAlignment="Top" Margin="0,2,10,0"
-                                      Data="M11,2 V22 C5.93,21.5 2,17.21 2,12 C2,6.79 5.93,2.5 11,2 Z M13,2 V11 H22 C21.53,6.25 17.75,2.47 13,2 Z M13,13 V22 C17.75,21.53 21.53,17.75 22,13 H13 Z" />
-                                <StackPanel Grid.Column="1">
-                                    <TextBlock Text="{h:Loc Dashboard.Quick.DiskTitle}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{h:Loc Dashboard.Quick.DiskDesc}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                                </StackPanel>
-                            </Grid>
-                        </Button>
-                        <Button Style="{StaticResource SecondaryButtonStyle}" Margin="5,5,0,0" Padding="12,10" HorizontalContentAlignment="Left"
-                                Command="{Binding GoToMaintenanceCommand}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Path Grid.Column="0" Width="16" Height="16" Stretch="Uniform" Fill="{DynamicResource AccentTextBrush}" VerticalAlignment="Top" Margin="0,2,10,0"
-                                      Data="M22.7,19 L13.6,9.9 C14.5,7.6 14,4.9 12.1,3 C10.1,1 7.1,0.6 4.7,1.7 L9,6 L6,9 L1.6,4.7 C0.4,7.1 0.9,10.1 2.9,12.1 C4.8,14 7.5,14.5 9.8,13.6 L18.9,22.7 C19.3,23.1 19.9,23.1 20.3,22.7 L22.6,20.4 C23.1,20 23.1,19.3 22.7,19 Z" />
-                                <StackPanel Grid.Column="1">
-                                    <TextBlock Text="{h:Loc Dashboard.Quick.MaintTitle}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{h:Loc Dashboard.Quick.MaintDesc}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                                </StackPanel>
-                            </Grid>
-                        </Button>
-                    </UniformGrid>
-                </StackPanel>
-
-                <!-- Right Column: Recent Activity -->
-                <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Text="{h:Loc Dashboard.RecentActivity}" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,12" />
-
-                        <StackPanel DockPanel.Dock="Top" Margin="0,8,0,0"
-                                    Visibility="{Binding RecentActivity.Count, Converter={StaticResource CountToVisInvert}}">
-                            <TextBlock x:Name="DashboardNoActivityText" Text="{h:Loc Dashboard.NoActivity}"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        </Grid>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="17,0,0,0">
+                            <TextBlock Foreground="White" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap">
+                                <Run Text="{h:Loc Dashboard.SystemDrive}" /> <Run Text="{Binding SystemDriveTitle, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock Text="{Binding SystemDriveSummary}" TextWrapping="Wrap" Foreground="#CEEAE7" Margin="0,6,0,0" />
                         </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
 
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,14,0,22" Padding="18,16">
+                <UniformGrid Columns="3">
+                    <StackPanel Margin="0,0,20,0" VerticalAlignment="Center">
+                        <DockPanel>
+                            <TextBlock Text="{Binding CpuPercent, StringFormat={}{0:0.#}%}" DockPanel.Dock="Right" FontWeight="SemiBold" />
+                            <TextBlock Text="{h:Loc Dashboard.Processor}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </DockPanel>
+                        <ProgressBar Value="{Binding CpuPercent, Mode=OneWay}" Margin="0,10,0,0" />
+                    </StackPanel>
+                    <StackPanel Margin="6,0,22,0" VerticalAlignment="Center">
+                        <DockPanel>
+                            <TextBlock Text="{Binding RamSummary}" DockPanel.Dock="Right" FontWeight="SemiBold" FontSize="12" />
+                            <TextBlock Text="{h:Loc Dashboard.Memory}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </DockPanel>
+                        <ProgressBar Value="{Binding RamPercent, Mode=OneWay}" Margin="0,10,0,0" Foreground="{DynamicResource InfoBrush}" />
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center" Margin="10,0,0,0">
+                        <TextBlock Text="{Binding InstalledAppsText}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding StartupAppsText}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" />
+                    </StackPanel>
+                </UniformGrid>
+            </Border>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.1*" />
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="{h:Loc Dashboard.QuickActions}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12" />
+                    <Button Style="{StaticResource DashboardAction}" Command="{Binding GoToCustomCleanupCommand}" x:Name="BtnDashboardOpenCleanup">
+                        <DockPanel>
+                            <TextBlock Text="&#xE70F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Margin="2,0,15,0" />
+                            <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Margin="8,0,0,0" />
+                            <StackPanel>
+                                <TextBlock Text="{h:Loc Dashboard.Quick.TempTitle}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
+                                <TextBlock Text="{h:Loc Dashboard.Quick.TempDesc}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="0,2,0,0" FontSize="12" FontWeight="Normal" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+                    <Button Style="{StaticResource DashboardAction}" Command="{Binding GoToDiskAnalyzerCommand}">
+                        <DockPanel>
+                            <TextBlock Text="&#xEDA2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Margin="2,0,15,0" />
+                            <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Margin="8,0,0,0" />
+                            <StackPanel>
+                                <TextBlock Text="{h:Loc Dashboard.Quick.DiskTitle}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
+                                <TextBlock Text="{h:Loc Dashboard.Quick.DiskDesc}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="0,2,0,0" FontSize="12" FontWeight="Normal" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+                    <Button Style="{StaticResource DashboardAction}" Command="{Binding GoToStartupCommand}">
+                        <DockPanel>
+                            <TextBlock Text="&#xE916;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Margin="2,0,15,0" />
+                            <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Margin="8,0,0,0" />
+                            <StackPanel>
+                                <TextBlock Text="{h:Loc Dashboard.Quick.StartupTitle}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
+                                <TextBlock Text="{h:Loc Dashboard.Quick.StartupDesc}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="0,2,0,0" FontSize="12" FontWeight="Normal" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+                    <Button Style="{StaticResource DashboardAction}" Command="{Binding GoToUninstallerCommand}">
+                        <DockPanel>
+                            <TextBlock Text="&#xE74D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Margin="2,0,15,0" />
+                            <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Margin="8,0,0,0" />
+                            <StackPanel>
+                                <TextBlock Text="{h:Loc Dashboard.Quick.AppsTitle}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
+                                <TextBlock Text="{h:Loc Dashboard.Quick.AppsDesc}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="0,2,0,0" FontSize="12" FontWeight="Normal" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Button>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="{h:Loc Dashboard.RecentActivity}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12" />
+                    <Border Style="{StaticResource CardBorderStyle}" MinHeight="150" Padding="18,8">
+                        <Grid>
+                            <StackPanel VerticalAlignment="Center" Visibility="{Binding RecentActivity.Count, Converter={StaticResource CountToVisInvert}}">
+                                <TextBlock Text="&#xE81C;" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" FontSize="25"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="DashboardNoActivityText" Text="{h:Loc Dashboard.NoActivity}" Margin="8,12,8,0"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextAlignment="Center" TextWrapping="Wrap" />
+                            </StackPanel>
                             <ItemsControl ItemsSource="{Binding RecentActivity}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="0,0,0,1" Padding="0,8">
-                                            <StackPanel>
-                                                <DockPanel>
-                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding TimestampUtc, StringFormat={}{0:g}}"
-                                                               FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                    <TextBlock Text="{Binding Module}" FontWeight="SemiBold" FontSize="12.5"
-                                                               Foreground="{DynamicResource AccentTextBrush}" />
-                                                </DockPanel>
-                                                <TextBlock Text="{Binding Summary}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
-                                            </StackPanel>
-                                        </Border>
+                                        <StackPanel Margin="0,9">
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding LocalTime, StringFormat={}{0:g}}"
+                                                           FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBlock Text="{Binding Module}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource AccentTextBrush}" />
+                                            </DockPanel>
+                                            <TextBlock Text="{Binding Summary}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                        </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                        </ScrollViewer>
-                    </DockPanel>
-                </Border>
+                        </Grid>
+                    </Border>
+                </StackPanel>
             </Grid>
-        </Grid>
+        </StackPanel>
     </ScrollViewer>
 </UserControl>

@@ -18,7 +18,7 @@ description and topics, pushes `main`, and pushes the version tag that starts th
 
 ```powershell
 gh auth login          # once, if you have not already
-.\scripts\publish.ps1  # creates github.com/IlyasZiganshn/clearpulse and releases 1.0.0
+.\scripts\publish.ps1  # creates github.com/IlyasZiganshn/clearpulse and releases 1.1.0
 ```
 
 It refuses to run if the working tree is dirty, if you are not on `main`, or if the version in
@@ -69,17 +69,17 @@ version and an optional pre-release flag.
 
 Prerequisites: **.NET 10 SDK** and **WiX Toolset v5 CLI**
 (`dotnet tool install --global wix --version 5.0.2`, then
-`wix extension add -g WixToolset.UI.wixext/5.0.2`).
+`wix extension add -g WixToolset.UI.wixext/5.0.2` and `wix extension add -g WixToolset.Util.wixext/5.0.2`).
 
 ```powershell
-.\scripts\release.ps1 -Version 1.0.0
+.\scripts\release.ps1 -Version 1.1.0
 ```
 
 If the tools are not on `PATH`:
 
 ```powershell
 .\scripts\release.ps1 `
-  -Version 1.0.0 `
+  -Version 1.1.0 `
   -DotNetExe "C:\path\to\dotnet.exe" `
   -WixExe "C:\path\to\wix.exe"
 ```
@@ -88,7 +88,7 @@ Outputs in `artifacts/release/`:
 
 - `app/win-x64/` — self-contained x64 application (`ClearPulse.exe` plus the .NET 10 / WPF runtime;
   the target machine needs no .NET installed)
-- `installer/ClearPulse-<version>-win-x64.msi` — WiX v5 MSI, per-machine, Start Menu shortcut,
+- `installer/ClearPulse-<version>-win-x64.msi` — WiX v5 MSI, per-machine, selectable shortcuts,
   standard uninstall entry, major-upgrade handling
 - `installer/ClearPulse-<version>-win-x64-portable.zip` — the app directory as a ZIP
 - `SHA256SUMS.txt` — lowercase SHA-256 for the MSI and the ZIP
@@ -101,7 +101,7 @@ dry run uses).
 
 ## 3. Code signing
 
-The 1.0.0 build is **unsigned**, and the release notes say so. That is a deliberate, documented
+Without a signing certificate, the build is **unsigned**, and the release notes say so. That is a deliberate, documented
 limitation rather than an oversight: an unsigned MSI with a placeholder publisher invites
 SmartScreen warnings, and the honest fix is a real certificate, not a longer disclaimer.
 
@@ -115,7 +115,7 @@ Then either sign locally:
 
 ```powershell
 .\scripts\release.ps1 `
-  -Version 1.0.0 `
+  -Version 1.1.0 `
   -PfxPath "C:\secure\clearpulse.pfx" `
   -PfxPassword "<password>" `
   -TimestampUrl "http://timestamp.digicert.com"
@@ -138,7 +138,7 @@ Verify afterwards:
 
 ```powershell
 signtool.exe verify /pa /all artifacts\release\app\win-x64\ClearPulse.exe
-signtool.exe verify /pa /all artifacts\release\installer\ClearPulse-1.0.0-win-x64.msi
+signtool.exe verify /pa /all artifacts\release\installer\ClearPulse-1.1.0-win-x64.msi
 Get-AuthenticodeSignature artifacts\release\app\win-x64\ClearPulse.exe
 ```
 
@@ -150,3 +150,21 @@ Get-AuthenticodeSignature artifacts\release\app\win-x64\ClearPulse.exe
   in `.github/workflows/release.yml` — both currently tell users the build is unsigned.
 - Keep publishing `SHA256SUMS.txt`. A signature covers integrity; the checksum still gives users a
   manual verification path when they want one.
+
+## Installer checks
+
+Open the MSI to review the license, desktop and Start menu choices, destination folder and final confirmation. The Finish page offers to launch ClearPulse. The wizard is in English. The application offers English and Russian.
+
+Run the following from elevated PowerShell on a Windows test machine with no ClearPulse installation. It installs twice in unique folders under the repository's ignored artifacts directory, checks both combinations of shortcuts, and uninstalls each copy.
+
+~~~powershell
+.\tests\installer\Smoke.ps1 -Msi .\artifacts\release\installer\ClearPulse-1.1.0-win-x64.msi
+~~~
+
+For automated deployments use MSI properties. Both shortcuts default to enabled. Set either to 0 to omit it.
+
+~~~powershell
+msiexec.exe /i "ClearPulse-1.1.0-win-x64.msi" /qn INSTALLFOLDER="C:\Tools\ClearPulse" DESKTOP_SHORTCUT=0 STARTMENU_SHORTCUT=1
+~~~
+
+The PowerShell downloader opens the MSI wizard by default. Use the -Force switch to request silent installation.

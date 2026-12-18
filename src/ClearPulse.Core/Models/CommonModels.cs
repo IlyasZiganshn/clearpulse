@@ -3,6 +3,9 @@ namespace ClearPulse.Core.Models;
 public enum NavigationSection
 {
     Dashboard,
+    CleanupHub,
+    StorageHub,
+    SpeedHub,
     HealthCheck,
     CustomCleanup,
     Registry,

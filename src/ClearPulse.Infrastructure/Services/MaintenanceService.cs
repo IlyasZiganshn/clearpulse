@@ -241,13 +241,15 @@ public sealed class MaintenanceService : IMaintenanceService
 
         using var reg = ct.Register(() => { try { if (!proc.HasExited) proc.Kill(entireProcessTree: true); } catch { } });
 
+        // Drain both pipes concurrently so a full stderr buffer cannot stall the command.
+        var readErrors = proc.StandardError.ReadToEndAsync(ct);
         while (await proc.StandardOutput.ReadLineAsync(ct) is { } line)
         {
             sb.AppendLine(line);
             outputLine?.Report(line);
         }
 
-        var err = await proc.StandardError.ReadToEndAsync(ct);
+        var err = await readErrors;
         if (!string.IsNullOrWhiteSpace(err))
         {
             sb.AppendLine(err);

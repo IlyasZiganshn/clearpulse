@@ -18,6 +18,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly IThemeService _theme;
     private readonly IOperationHistoryService _history;
     private readonly IDialogService _dialog;
+    private readonly INavigationService _nav;
+    private bool _syncingAdvancedMode;
 
     [ObservableProperty] private int _selectedCategoryIndex;
     [ObservableProperty] private string _selectedLanguage;
@@ -26,8 +28,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _usePermanentDeleteDefault;
     [ObservableProperty] private bool _skipLockedSilently;
     [ObservableProperty] private bool _compactTableRows;
-    [ObservableProperty] private bool _showNotifications;
     [ObservableProperty] private bool _launchAtStartup;
+    [ObservableProperty] private bool _advancedMode;
     [ObservableProperty] private string? _selectedExclusion;
 
     public ObservableCollection<string> Exclusions { get; } = [];
@@ -67,22 +69,28 @@ public sealed partial class SettingsViewModel : ObservableObject
         ILocalizationService loc,
         IThemeService theme,
         IOperationHistoryService history,
-        IDialogService dialog)
+        IDialogService dialog,
+        INavigationService nav)
     {
         _settings = settings;
         _loc = loc;
         _theme = theme;
         _history = history;
         _dialog = dialog;
+        _nav = nav;
 
         _selectedLanguage = _settings.Current.LanguageCode;
         _selectedTheme = _settings.Current.ThemeMode;
+        _loc.PropertyChanged += (_, _) =>
+            SetProperty(ref _selectedLanguage, _loc.CurrentLanguageCode, nameof(SelectedLanguage));
+        _theme.ThemeChanged += (_, _) =>
+            SetProperty(ref _selectedTheme, _theme.CurrentThemeMode, nameof(SelectedTheme));
         _tempAgeHours = _settings.Current.TempFileMinAgeHours;
         _usePermanentDeleteDefault = _settings.Current.DefaultDeletionMode == CleanupDeletionMode.Permanent;
         _skipLockedSilently = _settings.Current.SkipLockedFilesSilently;
         _compactTableRows = _settings.Current.CompactTableRows;
-        _showNotifications = _settings.Current.ShowNotifications;
         _launchAtStartup = IsRegisteredInStartup();
+        _advancedMode = _settings.Current.AdvancedMode;
 
         foreach (var ex in _settings.Current.ExcludedPaths)
             Exclusions.Add(ex);
@@ -125,12 +133,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         _settings.Current.CompactTableRows = value;
         if (Application.Current is not null)
             Application.Current.Resources["DataGridRowHeight"] = value ? 28.0 : 36.0;
-        _ = _settings.SaveAsync();
-    }
-
-    partial void OnShowNotificationsChanged(bool value)
-    {
-        _settings.Current.ShowNotifications = value;
         _ = _settings.SaveAsync();
     }
 
@@ -190,6 +192,26 @@ public sealed partial class SettingsViewModel : ObservableObject
         Exclusions.Remove(SelectedExclusion);
         await _settings.SaveAsync();
     }
+
+    partial void OnAdvancedModeChanged(bool value)
+    {
+        if (_syncingAdvancedMode) return;
+        _settings.Current.AdvancedMode = value;
+        _ = _settings.SaveAsync();
+        if (Application.Current?.MainWindow?.DataContext is MainWindowViewModel mainVm && mainVm.IsAdvancedMode != value)
+            mainVm.IsAdvancedMode = value;
+    }
+
+    public void SyncAdvancedMode(bool value)
+    {
+        if (AdvancedMode == value) return;
+        _syncingAdvancedMode = true;
+        AdvancedMode = value;
+        _syncingAdvancedMode = false;
+    }
+
+    [RelayCommand]
+    private void OpenBackups() => _nav.NavigateTo(NavigationSection.BackupRestore);
 
     [RelayCommand]
     private void OpenLogsFolder()

@@ -114,8 +114,9 @@ public sealed class CleanupService : ICleanupService
                 .ToList();
 
             var minAgeCutoff = DateTime.UtcNow.AddHours(-Math.Max(0, _settings.Current.TempFileMinAgeHours));
-            var exclusions = _settings.Current.ExcludedPaths;
+            var exclusions = _settings.Current.ExcludedPaths.ToArray();
             var skipped = 0;
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var cat in categories)
             {
@@ -145,13 +146,14 @@ public sealed class CleanupService : ICleanupService
                 foreach (var target in targets)
                 {
                     ct.ThrowIfCancellationRequested();
-                    if (!Directory.Exists(target.Directory))
+                    if (!Directory.Exists(target.Directory) || IsLinkedDirectory(target.Directory))
                         continue;
 
                     var cutoff = target.ApplyAgeFilter ? minAgeCutoff : DateTime.UtcNow.AddMinutes(-5);
                     ScanDirectory(target.Directory, target.SearchPattern, target.Recursive, cutoff, cat, exclusions, ref skipped, ct);
                 }
 
+                cat.Files.RemoveAll(file => !seen.Add(file.FullPath));
                 cat.FileCount = cat.Files.Count;
                 cat.TotalBytes = cat.Files.Sum(f => f.SizeBytes);
             }
@@ -173,16 +175,23 @@ public sealed class CleanupService : ICleanupService
         CancellationToken ct = default)
     {
         var sw = Stopwatch.StartNew();
+        if (!Enum.IsDefined(mode))
+            throw new ArgumentOutOfRangeException(nameof(mode));
+
+        var selected = files.Where(f => f.IsSelected).ToList();
+        if (selected.Any(f => f.FullPath == "RecycleBin://AllDrives") &&
+            (selected.Count != 1 || mode != CleanupDeletionMode.Permanent))
+            throw new InvalidOperationException("Empty the Recycle Bin separately with permanent deletion confirmed.");
+
         var deleted = 0;
         var failed = 0;
         var skipped = 0;
         long freed = 0;
         var errors = new List<string>();
-        var exclusions = _settings.Current.ExcludedPaths;
+        var exclusions = _settings.Current.ExcludedPaths.ToArray();
 
         await Task.Run(async () =>
         {
-            var selected = files.Where(f => f.IsSelected).ToList();
             for (var i = 0; i < selected.Count; i++)
             {
                 ct.ThrowIfCancellationRequested();
@@ -218,6 +227,26 @@ public sealed class CleanupService : ICleanupService
                 {
                     skipped++;
                     continue;
+                }
+
+                // The scan may be minutes old. Never act on a replaced or updated file.
+                if (item.LastWriteTimeUtc != default)
+                {
+                    try
+                    {
+                        var current = new FileInfo(item.FullPath);
+                        if (!current.Exists || IsLinkedDirectory(current.DirectoryName) || current.LastWriteTimeUtc != item.LastWriteTimeUtc ||
+                            current.Length != item.SizeBytes || current.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                        {
+                            skipped++;
+                            continue;
+                        }
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        skipped++;
+                        continue;
+                    }
                 }
 
                 bool ok;
@@ -333,9 +362,24 @@ public sealed class CleanupService : ICleanupService
                 }
             }
         }
-        catch
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             skipped++;
+        }
+    }
+
+    private static bool IsLinkedDirectory(string? path)
+    {
+        try
+        {
+            for (var dir = path is null ? null : new DirectoryInfo(path); dir is not null; dir = dir.Parent)
+                if (dir.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                    return true;
+            return path is null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return true;
         }
     }
 
@@ -407,7 +451,6 @@ public sealed class CleanupService : ICleanupService
         string[] cacheSubfolders =
         [
             "Cache",
-            Path.Combine("Cache", "Cache_Data"),
             "Code Cache",
             "GPUCache",
             Path.Combine("Service Worker", "CacheStorage")

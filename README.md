@@ -4,7 +4,7 @@
 
 # ClearPulse
 
-**Windows maintenance, cleanup, and optimization — fast, local, reversible.**
+**Windows maintenance, cleanup, and optimization - fast, local, reversible.**
 
 A native WPF desktop utility for Windows 10 and 11. It scans first, shows every finding,
 writes verified `.reg` backups before touching the registry, and removes only what you leave checked.
@@ -29,7 +29,7 @@ English · [Русский](README.ru.md)
 ## Download
 
 Binaries live on the [releases page](https://github.com/IlyasZiganshn/clearpulse/releases/latest).
-Both distributions are self-contained — **no separate .NET runtime required**.
+Both distributions are self-contained - **no separate .NET runtime required**.
 
 ### One-line PowerShell install
 
@@ -45,18 +45,22 @@ pass `-Portable` for a per-user folder install without UAC:
 & ([scriptblock]::Create((irm https://github.com/IlyasZiganshn/clearpulse/releases/latest/download/install.ps1))) -Portable
 ```
 
-### Direct downloads
+### Version 1.1.0 packages
+
+Build this version from source below or choose a published version on the releases page.
 
 | File | Size | Notes |
 | --- | --- | --- |
-| `ClearPulse-1.0.1-win-x64.msi` | ~52 MB | Per-machine installer (`Program Files`), Start Menu shortcut, standard uninstall entry. |
-| `ClearPulse-1.0.1-win-x64-portable.zip` | ~64 MB | Portable archive — extract anywhere and launch `ClearPulse.exe`. |
+| `ClearPulse-1.1.0-win-x64.msi` | ~55 MB | Choose the install folder, desktop and Start menu shortcuts, then optionally start ClearPulse. |
+| `ClearPulse-1.1.0-win-x64-portable.zip` | ~64 MB | Portable archive - extract anywhere and launch `ClearPulse.exe`. |
 | `SHA256SUMS.txt` | 1 KB | Published checksums for both release artifacts. |
+
+[Shortcut options](docs/screenshots/installer-shortcuts.png) · [Installation folder](docs/screenshots/installer-folder.png)
 
 Verify an installer before running it:
 
 ```powershell
-Get-FileHash .\ClearPulse-1.0.1-win-x64.msi -Algorithm SHA256
+Get-FileHash .\ClearPulse-1.1.0-win-x64.msi -Algorithm SHA256
 ```
 
 > **Unsigned binaries.** Releases are not Authenticode-signed yet, so Windows SmartScreen displays
@@ -74,9 +78,9 @@ for elevation only when an action needs it (per-machine install, HKLM writes, re
 | --- | --- |
 | ![Quick Clean scan results](docs/screenshots/quick-clean-results.png) | ![Quick Clean in Russian light theme](docs/screenshots/quick-clean-ru.png) |
 
-| Disk Analyzer (treemap & breakdown) | Registry Cleaner (audit & key inspector) |
+| Disk Analyzer (folder selection) | Registry Cleaner (audit & key inspector) |
 | --- | --- |
-| ![Disk Analyzer treemap](docs/screenshots/disk-analyzer.png) | ![Registry Cleaner audit](docs/screenshots/registry-cleaner.png) |
+| ![Disk Analyzer](docs/screenshots/disk-analyzer.png) | ![Registry Cleaner audit](docs/screenshots/registry-cleaner.png) |
 
 <details>
 <summary>Dashboard in Light theme</summary>
@@ -91,7 +95,7 @@ for elevation only when an action needs it (per-machine install, HKLM writes, re
 
 ## Modules
 
-ClearPulse includes **15 screens** across cleanup, system inspection, and recovery:
+By default, ClearPulse groups everyday tasks into **5 simple sidebar hubs** (**Home**, **Cleanup**, **Storage & Apps**, **Startup & Speed**, **Settings**). Enabling **Advanced tools** in the sidebar footer or Settings reveals **Registry**, **System Maintenance**, **System Information**, and **Backup & Restore** across **15 screens** total:
 
 | Module | What it does |
 | --- | --- |
@@ -109,7 +113,7 @@ ClearPulse includes **15 screens** across cleanup, system inspection, and recove
 | **Performance Optimizer** | Process memory overview; critical Windows processes are marked and blocked from termination |
 | **Privacy** | Selective clearing of browser caches, cookies, and browsing history |
 | **Backup & Restore** | Verified `.reg` snapshots, operation audit logs, and System Restore point creation |
-| **Settings** | Runtime Light/Dark theme, English/Russian UI (`358` keys each), exclusions, and rules |
+| **Settings** | Runtime Light/Dark theme, English/Russian UI (`377` keys each), Simple/Advanced mode, exclusions |
 
 Everything runs locally. ClearPulse makes no network requests with your data and contains no telemetry.
 
@@ -136,7 +140,7 @@ Visual QA notes and screenshot verification history live in [docs/visual-qa-repo
 
 ## Updating and uninstalling
 
-Install a newer MSI over an existing one — major upgrades preserve settings and `.reg` backups in
+Install a newer MSI over an existing one - major upgrades preserve settings and `.reg` backups in
 `%LOCALAPPDATA%\ClearPulse`.
 
 Uninstall via **Settings → Apps → ClearPulse** or PowerShell:
@@ -165,7 +169,7 @@ Build the self-contained publish folder, WiX MSI, portable ZIP, checksums, and m
 `artifacts/release/`:
 
 ```powershell
-.\scripts\release.ps1 -Version 1.0.1
+.\scripts\release.ps1 -Version 1.1.0
 ```
 
 See [docs/RELEASE_AND_SIGNING.md](docs/RELEASE_AND_SIGNING.md) for CI release automation and code
@@ -174,14 +178,16 @@ signing details.
 ### Testing
 
 ```powershell
-# Unit and integration tests (21)
-dotnet test tests/ClearPulse.Tests/ClearPulse.Tests.csproj -c Release
+# Unit and integration tests (23)
+dotnet test tests/ClearPulse.Tests/ClearPulse.Tests.csproj -c Release --filter "FullyQualifiedName!~SystemRestorePointCreation"
 
-# Desktop UI automation (11 scenarios against a published binary)
+# Desktop UI automation (12 scenarios against a published binary)
 pip install -r tests/e2e/requirements.txt
 $env:APP_PATH = "artifacts\release\app\win-x64\ClearPulse.exe"
 python -m pytest tests/e2e/tests -v
 ```
+
+The command skips the Windows restore point creation test. Use a test machine for the full suite and MSI smoke tests. See [the installer checks](docs/RELEASE_AND_SIGNING.md#installer-checks).
 
 ### Project layout
 
@@ -192,7 +198,9 @@ src/ClearPulse.App             WPF shell, MVVM view models, Light/Dark themes, c
 tests/ClearPulse.Tests         xUnit unit & integration suite
 tests/e2e                      pywinauto desktop UI test suite
 installer/wix                  WiX v5 MSI installer definition
-scripts                        Release packaging, signing, and screenshot capture helpers
+tests/visual                   Screenshot capture and comparison tools
+tests/installer                Install, shortcut and uninstall validation
+scripts                        Release packaging, signing, and publishing
 docs                           Safety model, release guide, QA report, and screenshots
 ```
 
@@ -202,7 +210,7 @@ Built with C#, .NET 10, WPF, `CommunityToolkit.Mvvm`, and `Microsoft.Extensions.
 
 ## Contributing & License
 
-Pull requests and bug reports are welcome — read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+Pull requests and bug reports are welcome - read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 Report security or path-guard bypass bugs privately via [SECURITY.md](SECURITY.md).
 
 Licensed under the [MIT License](LICENSE).

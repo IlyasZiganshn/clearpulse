@@ -39,20 +39,32 @@
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
-                <StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
                     <TextBlock Text="{h:Loc Registry.AuditScope}" FontWeight="SemiBold" Margin="0,0,0,10" />
-                    <CheckBox IsChecked="{Binding CheckOrphanUninstall}" Content="{h:Loc Registry.OrphanUninstall}" Margin="0,4" />
-                    <CheckBox IsChecked="{Binding CheckInvalidAppPaths}" Content="{h:Loc Registry.InvalidAppPaths}" Margin="0,4" />
-                    <CheckBox IsChecked="{Binding CheckMissingSharedDlls}" Content="{h:Loc Registry.MissingSharedDlls}" Margin="0,4" />
-                    <CheckBox IsChecked="{Binding CheckBrokenStartup}" Content="{h:Loc Registry.BrokenStartup}" Margin="0,4" />
-                    <CheckBox IsChecked="{Binding CheckDeadMui}" Content="{h:Loc Registry.DeadMui}" Margin="0,4" />
+                    <CheckBox IsChecked="{Binding CheckOrphanUninstall}" Margin="0,4">
+                        <TextBlock Text="{h:Loc Registry.OrphanUninstall}" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <CheckBox IsChecked="{Binding CheckInvalidAppPaths}" Margin="0,4">
+                        <TextBlock Text="{h:Loc Registry.InvalidAppPaths}" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <CheckBox IsChecked="{Binding CheckMissingSharedDlls}" Margin="0,4">
+                        <TextBlock Text="{h:Loc Registry.MissingSharedDlls}" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <CheckBox IsChecked="{Binding CheckBrokenStartup}" Margin="0,4">
+                        <TextBlock Text="{h:Loc Registry.BrokenStartup}" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <CheckBox IsChecked="{Binding CheckDeadMui}" Margin="0,4">
+                        <TextBlock Text="{h:Loc Registry.DeadMui}" TextWrapping="Wrap" />
+                    </CheckBox>
 
                     <Separator Margin="0,14" />
                     <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding SelectSafeOnlyCommand}" Content="{h:Loc Registry.SelectSafe}"
                             IsEnabled="{Binding Findings.Count, Converter={StaticResource CountGtZero}}" Margin="0,0,0,6" />
                     <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding ClearSelectionCommand}" Content="{h:Loc Registry.ClearSelection}"
                             IsEnabled="{Binding Findings.Count, Converter={StaticResource CountGtZero}}" />
-                </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
             </Border>
 
             <Grid Grid.Column="2">

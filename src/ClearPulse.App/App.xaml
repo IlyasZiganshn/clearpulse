@@ -36,6 +36,15 @@
             <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
                 <views:DashboardView />
             </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:CleanupHubViewModel}">
+                <views:CleanupHubView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:StorageHubViewModel}">
+                <views:StorageHubView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:SpeedHubViewModel}">
+                <views:SpeedHubView />
+            </DataTemplate>
             <DataTemplate DataType="{x:Type vm:QuickCleanViewModel}">
                 <views:QuickCleanView />
             </DataTemplate>

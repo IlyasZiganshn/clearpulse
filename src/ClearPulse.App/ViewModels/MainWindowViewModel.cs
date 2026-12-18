@@ -27,8 +27,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private bool _isSidebarCompact;
 
+    [ObservableProperty]
+    private bool _isAdvancedMode;
+
     public bool IsElevated => _elevation.IsElevated;
-    public string MachineLabel => $"{Environment.MachineName} · {Environment.OSVersion.Version.Build}";
+    public string MachineLabel => $"ClearPulse {typeof(MainWindowViewModel).Assembly.GetName().Version?.ToString(3)} · x64";
     public string LanguageBadge => _loc.CurrentLanguageCode.StartsWith("ru", StringComparison.OrdinalIgnoreCase) ? "RU" : "EN";
 
     public MainWindowViewModel(
@@ -45,14 +48,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _theme = theme;
         _settings = settings;
         _elevation = elevation;
+        _isAdvancedMode = _settings.Current.AdvancedMode;
 
         _nav.Navigated += (_, section) => ActivateSection(section);
         _loc.PropertyChanged += (_, _) => OnPropertyChanged(nameof(LanguageBadge));
         ActivateSection(NavigationSection.Dashboard);
     }
 
+    private bool _updatingSelection;
+
     partial void OnSelectedSectionChanged(NavigationSection value)
     {
+        if (_updatingSelection) return;
         if (_nav.CurrentSection != value)
             _nav.NavigateTo(value);
     }
@@ -89,35 +96,65 @@ public sealed partial class MainWindowViewModel : ObservableObject
             Application.Current?.Shutdown();
     }
 
+    partial void OnIsAdvancedModeChanged(bool value)
+    {
+        if (_settings.Current.AdvancedMode != value)
+        {
+            _settings.Current.AdvancedMode = value;
+            _ = _settings.SaveAsync();
+        }
+
+        if (_viewModelCache.TryGetValue(NavigationSection.Settings, out var cached) && cached is SettingsViewModel svm)
+            svm.SyncAdvancedMode(value);
+
+        if (!value && SelectedSection is NavigationSection.Registry or NavigationSection.SystemMaintenance or NavigationSection.SystemInformation or NavigationSection.BackupRestore)
+            _nav.NavigateTo(NavigationSection.Dashboard);
+    }
+
     private void ActivateSection(NavigationSection section)
     {
-        SelectedSection = section;
-        if (!_viewModelCache.TryGetValue(section, out var vm))
+        var (cacheKey, tabIndex) = section switch
         {
-            vm = section switch
+            NavigationSection.CleanupHub => (NavigationSection.CleanupHub, (int?)null),
+            NavigationSection.QuickClean => (NavigationSection.CleanupHub, 0),
+            NavigationSection.HealthCheck => (NavigationSection.CleanupHub, 1),
+            NavigationSection.CustomCleanup => (NavigationSection.CleanupHub, 2),
+            NavigationSection.Privacy => (NavigationSection.CleanupHub, 3),
+            NavigationSection.StorageHub => (NavigationSection.StorageHub, (int?)null),
+            NavigationSection.DiskAnalyzer => (NavigationSection.StorageHub, 0),
+            NavigationSection.SoftwareUninstaller => (NavigationSection.StorageHub, 1),
+            NavigationSection.DuplicateFinder => (NavigationSection.StorageHub, 2),
+            NavigationSection.SpeedHub => (NavigationSection.SpeedHub, (int?)null),
+            NavigationSection.StartupManager => (NavigationSection.SpeedHub, 0),
+            NavigationSection.PerformanceOptimizer => (NavigationSection.SpeedHub, 1),
+            _ => (section, (int?)null)
+        };
+
+        _updatingSelection = true;
+        try { SelectedSection = cacheKey; }
+        finally { _updatingSelection = false; }
+        if (!_viewModelCache.TryGetValue(cacheKey, out var vm))
+        {
+            vm = cacheKey switch
             {
                 NavigationSection.Dashboard => _services.GetRequiredService<DashboardViewModel>(),
-                NavigationSection.QuickClean => _services.GetRequiredService<QuickCleanViewModel>(),
-                NavigationSection.HealthCheck => _services.GetRequiredService<HealthCheckViewModel>(),
-                NavigationSection.CustomCleanup => _services.GetRequiredService<CustomCleanupViewModel>(),
+                NavigationSection.CleanupHub => _services.GetRequiredService<CleanupHubViewModel>(),
+                NavigationSection.StorageHub => _services.GetRequiredService<StorageHubViewModel>(),
+                NavigationSection.SpeedHub => _services.GetRequiredService<SpeedHubViewModel>(),
                 NavigationSection.Registry => _services.GetRequiredService<RegistryCleanerViewModel>(),
-                NavigationSection.SoftwareUninstaller => _services.GetRequiredService<UninstallerViewModel>(),
-                NavigationSection.StartupManager => _services.GetRequiredService<StartupManagerViewModel>(),
-                NavigationSection.DiskAnalyzer => _services.GetRequiredService<DiskAnalyzerViewModel>(),
-                NavigationSection.DuplicateFinder => _services.GetRequiredService<DuplicateFinderViewModel>(),
                 NavigationSection.SystemInformation => _services.GetRequiredService<SystemInfoViewModel>(),
                 NavigationSection.SystemMaintenance => _services.GetRequiredService<SystemMaintenanceViewModel>(),
-                NavigationSection.PerformanceOptimizer => _services.GetRequiredService<PerformanceOptimizerViewModel>(),
-                NavigationSection.Privacy => _services.GetRequiredService<PrivacyViewModel>(),
                 NavigationSection.BackupRestore => _services.GetRequiredService<BackupRestoreViewModel>(),
                 NavigationSection.Settings => _services.GetRequiredService<SettingsViewModel>(),
                 _ => _services.GetRequiredService<DashboardViewModel>()
             };
-            _viewModelCache[section] = vm;
+            _viewModelCache[cacheKey] = vm;
         }
 
         CurrentViewModel = vm;
-        if (vm is IActivatableViewModel activatable)
+        if (tabIndex.HasValue && vm is HubViewModelBase hub && hub.SelectedTab != tabIndex.Value)
+            hub.SelectedTab = tabIndex.Value; // Changing tabs activates the destination.
+        else if (vm is IActivatableViewModel activatable)
             _ = activatable.OnActivatedAsync();
     }
 }

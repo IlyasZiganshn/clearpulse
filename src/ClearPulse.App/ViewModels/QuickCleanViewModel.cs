@@ -126,18 +126,7 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
     private void OnCategoryChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(QuickCleanCategoryViewModel.IsIncluded))
-            _loc.PropertyChanged += (_, _) =>
-        {
-            foreach (var c in Categories)
-            {
-                c.Title = _loc[c.Model.TitleKey];
-                c.Description = _loc[c.Model.DescriptionKey];
-                c.SizeText = ByteSizeFormatter.Format(c.TotalBytes, _loc.CurrentLanguageCode);
-            }
             RefreshSelection();
-        };
-
-        RefreshSelection();
     }
 
     partial void OnIsScanningChanged(bool value) => OnPropertyChanged(nameof(IsBusy));
@@ -155,6 +144,7 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
     {
         _cts?.Cancel();
         _cts = new CancellationTokenSource();
+        IsIdle = false;
         IsScanning = true;
         IsCompleted = false;
         HasResults = false;
@@ -195,18 +185,7 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
             }
 
             HasResults = true;
-            _loc.PropertyChanged += (_, _) =>
-        {
-            foreach (var c in Categories)
-            {
-                c.Title = _loc[c.Model.TitleKey];
-                c.Description = _loc[c.Model.DescriptionKey];
-                c.SizeText = ByteSizeFormatter.Format(c.TotalBytes, _loc.CurrentLanguageCode);
-            }
             RefreshSelection();
-        };
-
-        RefreshSelection();
 
             if (result.TotalFiles == 0)
                 StatusMessage = _loc["QuickClean.NothingFound"];
@@ -232,7 +211,7 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
     [RelayCommand]
     private void SelectAll()
     {
-        foreach (var node in Categories.Where(c => c.FileCount > 0))
+        foreach (var node in Categories.Where(c => c.FileCount > 0 && c.Model.Id != "recycle_bin"))
             node.IsIncluded = true;
     }
 
@@ -281,8 +260,15 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
         }
 
         var totalBytes = files.Sum(f => f.SizeBytes);
-        var permanent = _settings.Current.DefaultDeletionMode == CleanupDeletionMode.Permanent;
-        var touchesSystem = included.Any(c => c.IsSystemCategory);
+        var emptyBin = included.Any(c => c.Model.Id == "recycle_bin");
+        if (emptyBin && files.Count > 1)
+        {
+            _dialog.ShowInfo(_loc["QuickClean.Title"], _loc["Cleanup.BinSeparate"]);
+            return;
+        }
+
+        var permanent = emptyBin || _settings.Current.DefaultDeletionMode == CleanupDeletionMode.Permanent;
+        var touchesSystem = included.Any(c => c.IsSystemCategory && c.FileCount > 0);
 
         var confirmed = _dialog.Confirm(new ConfirmationRequest(
             _loc["QuickClean.ConfirmTitle"],
@@ -290,7 +276,7 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
             permanent ? _loc["Cleanup.Mode.Permanent"] : _loc["Disk.SendToRecycle"],
             touchesSystem && !permanent ? RiskLevel.Review : (permanent ? RiskLevel.Advanced : RiskLevel.Safe),
             files.Take(30).Select(f => f.FullPath).ToList(),
-            _loc["QuickClean.ConfirmNote"],
+            emptyBin ? _loc["Cleanup.BinWarning"] : _loc["QuickClean.ConfirmNote"],
             IsDestructive: permanent));
 
         if (!confirmed) return;
@@ -366,12 +352,6 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
             IsCompleted = true;
             HasResults = false;
             StatusMessage = string.Empty;
-
-            // Refresh sizes so the screen reflects what is left after cleaning.
-            await ScanCoreAsync();
-            IsCompleted = true;
-            HasResults = false;
-            StatusMessage = string.Empty;
         }
         catch (OperationCanceledException)
         {
@@ -398,7 +378,7 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
 
         var totalFound = Categories.Sum(c => c.TotalBytes);
 
-        HasSystemSelection = included.Any(c => c.IsSystemCategory);
+        HasSystemSelection = included.Any(c => c.IsSystemCategory && c.FileCount > 0);
 
         // The headline mirrors the primary action so the two numbers always agree.
         ReclaimableText = ByteSizeFormatter.Format(bytes, _loc.CurrentLanguageCode);

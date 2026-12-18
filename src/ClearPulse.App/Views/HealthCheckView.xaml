@@ -53,7 +53,7 @@
                 </Style>
             </Border.Style>
             <StackPanel>
-                <TextBlock Text="{Binding ProgressStatus}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding ProgressStatus}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12" TextWrapping="Wrap" />
                 <ProgressBar Value="{Binding ProgressPercent}" Maximum="100" Height="8" Margin="0,0,0,12" />
                 <DockPanel>
                     <TextBlock Text="{Binding ProgressPercent, StringFormat={}{0}%}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
@@ -86,7 +86,7 @@
                     <Button x:Name="BtnHealthRescan" DockPanel.Dock="Right" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding StartScanCommand}" Content="{h:Loc Health.Rescan}" />
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock x:Name="HealthSummaryText" Text="{Binding SummaryText}" FontSize="15" FontWeight="SemiBold" />
-                        <TextBlock Text="{h:Loc Health.ProtectedNote}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                        <TextBlock TextWrapping="Wrap" Text="{h:Loc Health.ProtectedNote}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" />
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -101,25 +101,36 @@
                     <ItemsControl ItemsSource="{Binding Pillars}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <UniformGrid Columns="2" />
+                                <UniformGrid>
+                                    <UniformGrid.Style>
+                                        <Style TargetType="UniformGrid">
+                                            <Setter Property="Columns" Value="1" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding InspectedPillar}" Value="{x:Null}">
+                                                    <Setter Property="Columns" Value="2" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </UniformGrid.Style>
+                                </UniformGrid>
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,12,12" MinHeight="136">
                                     <DockPanel>
-                                        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
                                             <CheckBox IsChecked="{Binding IsSelected}" Content="{h:Loc Common.Selected}" VerticalAlignment="Center"
                                                       IsEnabled="{Binding CleanableFiles.Count, Converter={StaticResource CountGtZero}}" />
                                             <Button DockPanel.Dock="Right" Style="{StaticResource GhostButtonStyle}"
                                                     Command="{Binding DataContext.InspectPillarCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}" Content="{h:Loc Health.InspectDetails}" />
-                                        </DockPanel>
+                                        </WrapPanel>
 
                                         <StackPanel>
                                             <DockPanel Margin="0,0,0,6">
                                                 <controls:RiskBadge DockPanel.Dock="Right" Risk="{Binding Risk}" />
-                                                <TextBlock FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+                                                <TextBlock FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap">
                                                     <TextBlock.Text>
                                                         <MultiBinding Converter="{StaticResource LocKey}">
                                                             <Binding Path="TitleKey" />
@@ -150,8 +161,8 @@
                             </TextBlock.Text>
                         </TextBlock>
                         <Grid>
-                            <TextBlock Text="{h:Loc Health.ProtectedNote}" Foreground="{DynamicResource TextSecondaryBrush}"
-                                       FontSize="12" TextWrapping="Wrap" Margin="4,8,4,0"
+                            <TextBlock TextWrapping="Wrap" Text="{h:Loc Health.ProtectedNote}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontSize="12"  Margin="4,8,4,0"
                                        Visibility="{Binding InspectedPillar.DetailLines.Count, Converter={StaticResource CountToVisInvert}}" />
                             <ListBox x:Name="HealthDetailList" ItemsSource="{Binding InspectedPillar.DetailLines}" BorderThickness="0" Background="Transparent"
                                      FontSize="12" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -165,7 +176,7 @@
                 <DockPanel>
                     <Button x:Name="BtnHealthApplySelected" DockPanel.Dock="Right" Style="{StaticResource PrimaryButtonStyle}"
                             Command="{Binding ApplySelectedCommand}" Content="{h:Loc Health.ApplySelected}" />
-                    <TextBlock Text="{h:Loc Health.ProtectedNote}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock TextWrapping="Wrap" Text="{h:Loc Health.ProtectedNote}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
                 </DockPanel>
             </Border>
         </Grid>

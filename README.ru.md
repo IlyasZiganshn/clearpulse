@@ -4,7 +4,7 @@
 
 # ClearPulse
 
-**Очистка, обслуживание и настройка Windows — быстро, локально и с откатом.**
+**Очистка, обслуживание и настройка Windows - быстро, локально и с откатом.**
 
 Нативное WPF-приложение для Windows 10 и 11. Сначала сканирует и показывает список найденного,
 перед изменением реестра записывает проверенную резервную копию `.reg`, а удаляет только то,
@@ -30,7 +30,7 @@
 ## Скачать
 
 Релизы публикуются на [странице релизов](https://github.com/IlyasZiganshn/clearpulse/releases/latest).
-Обе сборки автономные — **устанавливать .NET отдельно не нужно**.
+Обе сборки автономные - **устанавливать .NET отдельно не нужно**.
 
 ### Установка одной командой в PowerShell
 
@@ -46,18 +46,22 @@ irm https://github.com/IlyasZiganshn/clearpulse/releases/latest/download/install
 & ([scriptblock]::Create((irm https://github.com/IlyasZiganshn/clearpulse/releases/latest/download/install.ps1))) -Portable
 ```
 
-### Прямые файлы релиза
+### Файлы сборки 1.1.0
+
+Соберите текущую версию по инструкции ниже или выберите опубликованную версию на странице релизов.
 
 | Файл | Размер | Описание |
 | --- | --- | --- |
-| `ClearPulse-1.0.1-win-x64.msi` | ~52 МБ | Установщик MSI (`Program Files`), ярлык в «Пуске», стандартное удаление. |
-| `ClearPulse-1.0.1-win-x64-portable.zip` | ~64 МБ | Портативный архив — распакуйте в любую папку и запускайте `ClearPulse.exe`. |
+| `ClearPulse-1.1.0-win-x64.msi` | ~55 МБ | Мастер установки с выбором папки, ярлыков на рабочем столе и в меню «Пуск». В конце можно запустить программу. |
+| `ClearPulse-1.1.0-win-x64-portable.zip` | ~64 МБ | Портативный архив - распакуйте в любую папку и запускайте `ClearPulse.exe`. |
 | `SHA256SUMS.txt` | 1 КБ | Контрольные суммы для обоих архивов. |
+
+[Выбор ярлыков](docs/screenshots/installer-shortcuts.png) · [Папка установки](docs/screenshots/installer-folder.png)
 
 Проверка скачанного файла перед запуском:
 
 ```powershell
-Get-FileHash .\ClearPulse-1.0.1-win-x64.msi -Algorithm SHA256
+Get-FileHash .\ClearPulse-1.1.0-win-x64.msi -Algorithm SHA256
 ```
 
 > **Сборка без цифровой подписи.** Сертификат Authenticode пока не подключён, поэтому при первом
@@ -76,7 +80,7 @@ HKLM, точки восстановления, DISM).
 | --- | --- |
 | ![Результаты Быстрой очистки](docs/screenshots/quick-clean-results.png) | ![Быстрая очистка на русском языке](docs/screenshots/quick-clean-ru.png) |
 
-| Анализ диска (карта папок и типы файлов) | Очистка реестра (аудит и инспектор ключа) |
+| Анализ диска (выбор папки) | Очистка реестра (аудит и инспектор ключа) |
 | --- | --- |
 | ![Карта диска ClearPulse](docs/screenshots/disk-analyzer.png) | ![Очистка реестра ClearPulse](docs/screenshots/registry-cleaner.png) |
 
@@ -93,7 +97,7 @@ HKLM, точки восстановления, DISM).
 
 ## Модули
 
-В интерфейсе **15 разделов** для очистки, диагностики и восстановления системы:
+По умолчанию в боковом меню показаны **5 понятных разделов** (**Главная**, **Очистка**, **Диск и программы**, **Автозагрузка и память**, **Настройки**). Переключатель **Расширенный режим** внизу меню или в Настройках открывает доступ к **Реестру**, **Обслуживанию Windows**, **Сведениям о системе** и **Резервным копиям** - всего **15 экранов**:
 
 | Раздел | Назначение |
 | --- | --- |
@@ -111,7 +115,7 @@ HKLM, точки восстановления, DISM).
 | **Оптимизация работы** | Таблица процессов по расходу памяти; системные процессы защищены от завершения |
 | **Конфиденциальность** | Выборочная очистка кэша, cookie и истории поддерживаемых браузеров |
 | **Резервные копии** | Журнал снимков `.reg`, откат изменений, логи операций и точки восстановления Windows |
-| **Настройки** | Светлая и тёмная темы, русский и английский интерфейсы (`358` строк), исключения и правила |
+| **Настройки** | Светлая и тёмная темы, русский и английский интерфейсы (`377` строк), простой/расширенный режим, исключения |
 
 Вся обработка идёт локально. ClearPulse не отправляет данные в сеть и не содержит телеметрии.
 
@@ -120,7 +124,7 @@ HKLM, точки восстановления, DISM).
 ## Модель безопасности
 
 Ни одно разрушительное действие не запускается без предварительного списка, подтверждения и, где
-это предусмотрено в Windows, способа отката. Подробности устройства защиты — в [docs/SAFETY.md](docs/SAFETY.md).
+это предусмотрено в Windows, способа отката. Подробности устройства защиты - в [docs/SAFETY.md](docs/SAFETY.md).
 
 - **Сканирование ничего не удаляет.** Проверка только собирает список файлов или ключей.
 - **Безопасный выбор по умолчанию.** В «Быстрой очистке» заранее включены только безопасные
@@ -132,7 +136,7 @@ HKLM, точки восстановления, DISM).
 - **Защита критических путей.** `ProtectedPathGuard` блокирует корни дисков, системные каталоги
   Windows, критические ветки реестра и пользовательские исключения.
 
-Заметки визуальной проверки и история тестов — в [docs/visual-qa-report.md](docs/visual-qa-report.md).
+Заметки визуальной проверки и история тестов - в [docs/visual-qa-report.md](docs/visual-qa-report.md).
 
 ---
 
@@ -141,20 +145,20 @@ HKLM, точки восстановления, DISM).
 Новый MSI устанавливается поверх старого автоматически и сохраняет настройки и копии `.reg` в
 `%LOCALAPPDATA%\ClearPulse`.
 
-Удаление — через **Параметры → Приложения → ClearPulse** или командой PowerShell:
+Удаление - через **Параметры → Приложения → ClearPulse** или командой PowerShell:
 
 ```powershell
 Get-Package ClearPulse | Uninstall-Package
 ```
 
-Портативная версия не пишет в реестр — достаточно удалить папку с программой.
+Портативная версия не пишет в реестр - достаточно удалить папку с программой.
 
 ---
 
 ## Сборка из исходников
 
 Для сборки на Windows 10/11 нужен [.NET 10 SDK](https://dotnet.microsoft.com/download), а для сборки
-установщика — [WiX Toolset v5](https://wixtoolset.org/) (`dotnet tool install --global wix --version 5.0.2`).
+установщика - [WiX Toolset v5](https://wixtoolset.org/) (`dotnet tool install --global wix --version 5.0.2`).
 
 ```powershell
 dotnet restore ClearPulse.sln
@@ -166,7 +170,7 @@ dotnet run --project src/ClearPulse.App/ClearPulse.App.csproj -c Release
 `artifacts/release/`:
 
 ```powershell
-.\scripts\release.ps1 -Version 1.0.1
+.\scripts\release.ps1 -Version 1.1.0
 ```
 
 Автоматизация релизов CI и подпись кода описаны в [docs/RELEASE_AND_SIGNING.md](docs/RELEASE_AND_SIGNING.md).
@@ -174,14 +178,16 @@ dotnet run --project src/ClearPulse.App/ClearPulse.App.csproj -c Release
 ### Тестирование
 
 ```powershell
-# Модульные и интеграционные тесты (21)
-dotnet test tests/ClearPulse.Tests/ClearPulse.Tests.csproj -c Release
+# Модульные и интеграционные тесты (23)
+dotnet test tests/ClearPulse.Tests/ClearPulse.Tests.csproj -c Release --filter "FullyQualifiedName!~SystemRestorePointCreation"
 
-# Автоматизация интерфейса pywinauto (11 сценариев по собранному ClearPulse.exe)
+# Автоматизация интерфейса pywinauto (12 сценариев по собранному ClearPulse.exe)
 pip install -r tests/e2e/requirements.txt
 $env:APP_PATH = "artifacts\release\app\win-x64\ClearPulse.exe"
 python -m pytest tests/e2e/tests -v
 ```
+
+Эта команда пропускает тест, который создаёт точку восстановления Windows. Запускайте полный набор и проверку установщика на тестовой машине. Скрипты для снимков экрана находятся в `tests/visual`, для проверки установки и удаления - в `tests/installer`.
 
 ---
 
@@ -190,4 +196,4 @@ python -m pytest tests/e2e/tests -v
 Баг-репорты и pull request'ы принимаются по правилам из [CONTRIBUTING.md](CONTRIBUTING.md).
 О проблемах безопасности и обходе защитных ограничений сообщайте приватно через [SECURITY.md](SECURITY.md).
 
-Лицензия — [MIT](LICENSE).
+Лицензия - [MIT](LICENSE).

@@ -29,7 +29,7 @@
     Do not start ClearPulse after a portable install.
 
 .PARAMETER Force
-    Skip the confirmation prompt and the elevation check.
+    Run silently with default MSI options, skipping the confirmation prompt and elevation check.
 
 .EXAMPLE
     irm https://github.com/IlyasZiganshn/clearpulse/releases/latest/download/install.ps1 | iex
@@ -187,7 +187,7 @@ if (-not $Force) {
     if ($Portable) {
         Write-Host "  Installs to: $InstallDir (portable - no installer, no registry entries)"
     } else {
-        Write-Host "  Installs to: $env:ProgramFiles\ClearPulse (per-machine MSI)"
+        Write-Host "  The MSI setup wizard lets you choose a folder and shortcuts."
     }
     Write-Host "  Download:    $assetName"
     Write-Host ""
@@ -212,10 +212,14 @@ try {
 
     if ($Portable) {
         Write-Step "Extracting to $InstallDir"
-        if (Test-Path $InstallDir) {
-            Get-Process ClearPulse -ErrorAction SilentlyContinue | Stop-Process -Force
-            Start-Sleep -Milliseconds 500      # let the file handles release before removing
-            Remove-Item $InstallDir -Recurse -Force
+        if (Test-Path -LiteralPath $InstallDir) {
+            if (!(Test-Path -LiteralPath (Join-Path $InstallDir "ClearPulse.exe")) -and
+                (Get-ChildItem -LiteralPath $InstallDir -Force | Select-Object -First 1)) {
+                throw "Choose an empty folder or an existing ClearPulse installation."
+            }
+            if (Get-Process ClearPulse -ErrorAction SilentlyContinue) {
+                throw "Close ClearPulse before updating it."
+            }
         }
         New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
         Expand-Archive -Path $downloaded -DestinationPath $InstallDir -Force
@@ -235,10 +239,11 @@ try {
     }
 
     Write-Step "Installing ClearPulse $versionNumber"
-    Get-Process ClearPulse -ErrorAction SilentlyContinue | Stop-Process -Force
     $logPath = Join-Path $workDir "install.log"
-    $msiArgs = @("/i", "`"$downloaded`"", "/qn", "/norestart", "/l*v", "`"$logPath`"")
+    $msiArgs = @("/i", "`"$downloaded`"", "/norestart", "/l*v", "`"$logPath`"")
+    if ($Force) { $msiArgs += "/qn" }
     $installer = Start-Process -FilePath "msiexec.exe" -ArgumentList $msiArgs -Wait -PassThru
+    if ($installer.ExitCode -eq 1602) { Write-Host "Installation cancelled."; return }
     if ($installer.ExitCode -ne 0 -and $installer.ExitCode -ne 3010) {
         # Keep the log around so the user can see why it failed.
         $keptLog = Join-Path ([IO.Path]::GetTempPath()) "clearpulse-install.log"
@@ -252,11 +257,13 @@ try {
         Write-Host "Installed. A restart is required to finish." -ForegroundColor Yellow
     }
 
-    $installedExe = Join-Path $env:ProgramFiles "ClearPulse\ClearPulse.exe"
+    $location = Get-ItemPropertyValue -LiteralPath "HKLM:\Software\ClearPulse\Installer" -Name Location -ErrorAction SilentlyContinue
+    if (-not $location) { $location = Join-Path $env:ProgramFiles "ClearPulse" }
+    $installedExe = Join-Path $location "ClearPulse.exe"
     if (Test-Path $installedExe) {
         Write-Host ""
-        Write-Host "ClearPulse $versionNumber installed to $env:ProgramFiles\ClearPulse" -ForegroundColor Green
-        Write-Host "A Start Menu shortcut was created. Uninstall from Settings > Apps."
+        Write-Host "ClearPulse $versionNumber installed to $location" -ForegroundColor Green
+        Write-Host "Uninstall from Settings > Apps."
     } else {
         Write-Warning "msiexec reported success but $installedExe was not found."
     }

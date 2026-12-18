@@ -6,7 +6,7 @@ import sys
 
 from PIL import Image
 
-BASE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "artifacts", "visual-qa")
+BASE = os.path.join(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")), "artifacts", "visual-qa")
 OUT = os.path.join(BASE, "_crops")
 
 

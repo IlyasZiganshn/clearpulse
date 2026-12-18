@@ -34,8 +34,7 @@ public sealed class SettingsService : ISettingsService
             if (!File.Exists(_settingsPath))
             {
                 Current = new AppSettings();
-                await using var initFs = File.Create(_settingsPath);
-                await JsonSerializer.SerializeAsync(initFs, Current, JsonOptions, ct);
+                await WriteSettingsAsync(ct);
                 return;
             }
 
@@ -44,7 +43,7 @@ public sealed class SettingsService : ISettingsService
             Current = loaded ?? new AppSettings();
             Sanitize(Current);
         }
-        catch
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
             Current = new AppSettings();
         }
@@ -56,12 +55,12 @@ public sealed class SettingsService : ISettingsService
 
     private static void Sanitize(AppSettings settings)
     {
-        if (string.IsNullOrWhiteSpace(settings.LanguageCode) ||
-            (!settings.LanguageCode.StartsWith("en", StringComparison.OrdinalIgnoreCase) &&
-             !settings.LanguageCode.StartsWith("ru", StringComparison.OrdinalIgnoreCase)))
-        {
-            settings.LanguageCode = "en-US";
-        }
+        settings.LanguageCode = settings.LanguageCode?.StartsWith("ru", StringComparison.OrdinalIgnoreCase) == true
+            ? "ru-RU" : "en-US";
+        if (!Enum.IsDefined(settings.DefaultDeletionMode))
+            settings.DefaultDeletionMode = CleanupDeletionMode.RecycleBin;
+        if (!Enum.IsDefined(settings.ThemeMode))
+            settings.ThemeMode = AppThemeMode.System;
         settings.TempFileMinAgeHours = Math.Clamp(settings.TempFileMinAgeHours, 0, 720);
         settings.ExcludedPaths ??= [];
         settings.ExcludedRegistryKeys ??= [];
@@ -77,12 +76,41 @@ public sealed class SettingsService : ISettingsService
             if (!string.IsNullOrEmpty(dir))
                 Directory.CreateDirectory(dir);
 
-            await using var fs = File.Create(_settingsPath);
-            await JsonSerializer.SerializeAsync(fs, Current, JsonOptions, ct);
+            await WriteSettingsAsync(ct);
         }
         finally
         {
             _gate.Release();
+        }
+    }
+
+    private async Task WriteSettingsAsync(CancellationToken ct)
+    {
+        var data = JsonSerializer.SerializeToUtf8Bytes(Current, JsonOptions);
+        var temp = $"{_settingsPath}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await File.WriteAllBytesAsync(temp, data, ct);
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    if (File.Exists(_settingsPath))
+                        File.Replace(temp, _settingsPath, _settingsPath + ".bak");
+                    else
+                        File.Move(temp, _settingsPath);
+                    break;
+                }
+                catch (IOException ex) when (attempt < 5 && (ex.HResult & 0xffff) is 32 or 33)
+                {
+                    // A reader opened the destination without FileShare.Delete.
+                    await Task.Delay(25 << attempt, ct);
+                }
+            }
+        }
+        finally
+        {
+            File.Delete(temp);
         }
     }
 }

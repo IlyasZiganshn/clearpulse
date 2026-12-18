@@ -27,12 +27,8 @@
                             </ComboBox>
                             <TextBlock Text="{h:Loc Settings.Language}" VerticalAlignment="Center" />
                         </DockPanel>
-                        <CheckBox Style="{StaticResource ToggleSwitchCheckBoxStyle}" IsChecked="{Binding ShowNotifications}"
-                                  Content="{h:Loc Settings.ShowNotifications}" Margin="0,6,0,6" />
                         <CheckBox Style="{StaticResource ToggleSwitchCheckBoxStyle}" IsChecked="{Binding LaunchAtStartup}"
                                   Content="{h:Loc Settings.LaunchAtStartup}" Margin="0,4,0,6" />
-                        <CheckBox Style="{StaticResource ToggleSwitchCheckBoxStyle}" IsEnabled="False" IsChecked="False"
-                                  Content="{h:Loc Settings.TrayPlanned}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
 
@@ -49,7 +45,9 @@
                             <TextBlock Text="{h:Loc Settings.Theme}" VerticalAlignment="Center" />
                         </DockPanel>
                         <CheckBox Style="{StaticResource ToggleSwitchCheckBoxStyle}" IsChecked="{Binding CompactTableRows}"
-                                  Content="{h:Loc Settings.CompactRows}" Margin="0,4,0,0" />
+                                  Content="{h:Loc Settings.CompactRows}" Margin="0,4,0,8" />
+                        <CheckBox Style="{StaticResource ToggleSwitchCheckBoxStyle}" IsChecked="{Binding AdvancedMode}"
+                                  Content="{h:Loc Settings.AdvancedMode}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
 
@@ -84,14 +82,17 @@
                     </StackPanel>
                 </Border>
 
-                <!-- About -->
+                <!-- About & Recovery -->
                 <Border Style="{StaticResource CardBorderStyle}">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding OpenLogsFolderCommand}" Content="{h:Loc Common.OpenLogsFolder}" />
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding OpenBackupsCommand}" Content="{h:Loc Settings.OpenBackups}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Command="{Binding OpenLogsFolderCommand}" Content="{h:Loc Common.OpenLogsFolder}" />
+                        </StackPanel>
                         <StackPanel>
                             <TextBlock Text="{h:Loc Settings.Cat.About}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />
-                            <TextBlock Text="{Binding AppVersionText}" FontWeight="Medium" />
-                            <TextBlock Text="{Binding PublisherAndCopyrightText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                            <TextBlock TextWrapping="Wrap" Text="{Binding AppVersionText}" FontWeight="Medium" />
+                            <TextBlock TextWrapping="Wrap" Text="{Binding PublisherAndCopyrightText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" />
                             <TextBlock Text="{Binding RuntimeText}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" />
                         </StackPanel>
                     </DockPanel>

@@ -4,6 +4,16 @@ All notable changes to ClearPulse are documented here. This project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.0] - 2026-12-18
+
+- Grouped cleanup, storage and startup tools into tabs, with an advanced mode for system tools.
+- Reworked the dashboard with disk usage, resource meters and local activity timestamps. Updated both themes.
+- Added a destination picker, independent desktop and Start menu shortcuts, and an optional launch step to the MSI.
+- Prevented duplicate cache counts, rejected invalid deletion modes and skipped files changed after scanning.
+- Separated permanent Recycle Bin emptying from normal cleanup and kept it out of Select All.
+- Added atomic settings writes and a previous-version backup. Kept the language and theme selectors in sync.
+- Isolated test profiles and added regression coverage for cleanup, settings and installation.
+
 ## [1.0.1] - 2026-12-08
 
 UI/UX polish and accessibility improvements across Light and Dark themes.

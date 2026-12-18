@@ -24,7 +24,7 @@
         </DockPanel>
 
         <!-- 2-Pane Split Workbench -->
-        <Grid Grid.Row="1">
+        <Grid Grid.Row="1" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="330" />
                 <ColumnDefinition Width="14" />
@@ -48,18 +48,19 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <Grid>
                             <!-- Windows Categories -->
-                            <ListBox ItemsSource="{Binding WindowsCategories}" SelectedItem="{Binding SelectedCategory}"
+                            <ListBox x:Name="WindowsCategoriesList" AutomationProperties.AutomationId="WindowsCategoriesList"
+                                     ItemsSource="{Binding WindowsCategories}" SelectedItem="{Binding SelectedCategory}"
                                      BorderThickness="0" Background="Transparent"
                                      Visibility="{Binding SelectedGroupIndex, Converter={StaticResource IntEqToVis}, ConverterParameter=0}"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <DockPanel Margin="0,4" Width="280">
+                                        <DockPanel Margin="0,4" LastChildFill="True">
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding TotalBytes, Converter={StaticResource ByteSize}}"
                                                        FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
                                             <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                             <StackPanel>
-                                                <TextBlock FontWeight="Medium" TextTrimming="CharacterEllipsis">
+                                                <TextBlock FontWeight="Medium" TextWrapping="Wrap">
                                                     <TextBlock.Text>
                                                         <MultiBinding Converter="{StaticResource LocKey}">
                                                             <Binding Path="Model.TitleKey" />
@@ -73,8 +74,9 @@
                                                         </MultiBinding>
                                                     </TextBlock.ToolTip>
                                                 </TextBlock>
-                                                <TextBlock FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                           Text="{Binding FileCount, StringFormat={}{0:N0} files}" />
+                                                <TextBlock FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}">
+                                                    <Run Text="{h:Loc Cleanup.FileCount}" /> <Run Text="{Binding FileCount, Mode=OneWay}" />
+                                                </TextBlock>
                                             </StackPanel>
                                         </DockPanel>
                                     </DataTemplate>
@@ -97,12 +99,12 @@
                                 </ListBox.Style>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <DockPanel Margin="0,4" Width="280">
+                                        <DockPanel Margin="0,4" LastChildFill="True">
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding TotalBytes, Converter={StaticResource ByteSize}}"
                                                        FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
                                             <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                             <StackPanel>
-                                                <TextBlock FontWeight="Medium" TextTrimming="CharacterEllipsis">
+                                                <TextBlock FontWeight="Medium" TextWrapping="Wrap">
                                                     <TextBlock.Text>
                                                         <MultiBinding Converter="{StaticResource LocKey}">
                                                             <Binding Path="Model.TitleKey" />
@@ -116,8 +118,9 @@
                                                         </MultiBinding>
                                                     </TextBlock.ToolTip>
                                                 </TextBlock>
-                                                <TextBlock FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                           Text="{Binding FileCount, StringFormat={}{0:N0} files}" />
+                                                <TextBlock FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}">
+                                                    <Run Text="{h:Loc Cleanup.FileCount}" /> <Run Text="{Binding FileCount, Mode=OneWay}" />
+                                                </TextBlock>
                                             </StackPanel>
                                         </DockPanel>
                                     </DataTemplate>
@@ -138,9 +141,14 @@
                     <DataGrid x:Name="CleanupFilesGrid" ItemsSource="{Binding DisplayedFiles}" BorderThickness="0"
                               Visibility="{Binding HasAnalyzed, Converter={StaticResource BoolToVis}}">
                         <DataGrid.Columns>
-                            <DataGridCheckBoxColumn Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="44"
-                                                    ElementStyle="{StaticResource DataGridCheckBoxElementStyle}"
-                                                    EditingElementStyle="{StaticResource DataGridCheckBoxEditingStyle}" />
+                            <DataGridTemplateColumn Width="44">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" HorizontalAlignment="Center"
+                                                  AutomationProperties.Name="{Binding FullPath}" VerticalAlignment="Center" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="{h:Loc Common.Location}" Binding="{Binding FullPath}" Width="*" IsReadOnly="True" />
                             <DataGridTextColumn Header="{h:Loc Common.Size}" Binding="{Binding SizeBytes, Converter={StaticResource ByteSize}}" Width="110" IsReadOnly="True" />
                         </DataGrid.Columns>
@@ -168,7 +176,7 @@
                             Content="{h:Loc Cleanup.RunCleanup}" IsEnabled="{Binding HasAnalyzed}" />
                 </StackPanel>
 
-                <TextBlock x:Name="CleanupStatusText" Text="{Binding StatusMessage}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="CleanupStatusText" Text="{Binding StatusMessage}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
             </DockPanel>
         </Border>
     </Grid>

@@ -88,6 +88,9 @@ public partial class App : Application
         // ViewModels
         services.AddSingleton<MainWindowViewModel>();
         services.AddTransient<DashboardViewModel>();
+        services.AddTransient<CleanupHubViewModel>();
+        services.AddTransient<StorageHubViewModel>();
+        services.AddTransient<SpeedHubViewModel>();
         services.AddTransient<QuickCleanViewModel>();
         services.AddTransient<HealthCheckViewModel>();
         services.AddTransient<CustomCleanupViewModel>();

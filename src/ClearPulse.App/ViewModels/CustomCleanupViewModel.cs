@@ -30,6 +30,7 @@ public sealed partial class CustomCleanupViewModel : ObservableObject
     private readonly ILocalizationService _loc;
     private readonly IDialogService _dialog;
     private CancellationTokenSource? _cts;
+    private int _skipped;
 
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private bool _hasAnalyzed;
@@ -59,6 +60,11 @@ public sealed partial class CustomCleanupViewModel : ObservableObject
         foreach (var cat in _cleanup.GetDefaultCategories())
         {
             var vm = new CleanupCategoryNodeViewModel(cat);
+            vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(CleanupCategoryNodeViewModel.IsChecked))
+                    RefreshSelection();
+            };
             if (cat.GroupKey == "Windows") WindowsCategories.Add(vm);
             else AppCategories.Add(vm);
         }
@@ -68,7 +74,7 @@ public sealed partial class CustomCleanupViewModel : ObservableObject
     {
         DisplayedFiles.Clear();
         if (value is null) return;
-        foreach (var f in value.Model.Files.Take(2000))
+        foreach (var f in value.Model.Files)
             DisplayedFiles.Add(f);
     }
 
@@ -79,6 +85,7 @@ public sealed partial class CustomCleanupViewModel : ObservableObject
         _cts = new CancellationTokenSource();
         IsBusy = true;
         HasAnalyzed = false;
+        SelectedCategory = null;
         DisplayedFiles.Clear();
 
         var allNodes = WindowsCategories.Concat(AppCategories).ToList();
@@ -102,6 +109,8 @@ public sealed partial class CustomCleanupViewModel : ObservableObject
                 if (updated is not null)
                 {
                     node.Model.Files.AddRange(updated.Files);
+                    foreach (var file in updated.Files)
+                        file.PropertyChanged += (_, _) => RefreshSelection();
                     node.FileCount = updated.FileCount;
                     node.TotalBytes = updated.TotalBytes;
                 }
@@ -114,7 +123,8 @@ public sealed partial class CustomCleanupViewModel : ObservableObject
 
             SelectedCategory = allNodes.FirstOrDefault(n => n.FileCount > 0) ?? allNodes.FirstOrDefault();
             HasAnalyzed = true;
-            UpdateSummary(res.TotalFiles, res.TotalBytes, res.SkippedInaccessible);
+            _skipped = res.SkippedInaccessible;
+            RefreshSelection();
         }
         catch (OperationCanceledException)
         {
@@ -151,15 +161,22 @@ public sealed partial class CustomCleanupViewModel : ObservableObject
         }
 
         var totalBytes = files.Sum(f => f.SizeBytes);
-        var mode = UsePermanentDelete ? CleanupDeletionMode.Permanent : CleanupDeletionMode.RecycleBin;
+        var emptyBin = files.Any(f => f.CategoryId == "recycle_bin");
+        if (emptyBin && files.Count > 1)
+        {
+            _dialog.ShowInfo(_loc["Cleanup.Title"], _loc["Cleanup.BinSeparate"]);
+            return;
+        }
+        var permanent = emptyBin || UsePermanentDelete;
+        var mode = permanent ? CleanupDeletionMode.Permanent : CleanupDeletionMode.RecycleBin;
         var confirmed = _dialog.Confirm(new ConfirmationRequest(
             _loc["Cleanup.ConfirmTitle"],
             _loc.Format("Cleanup.ConfirmMsg", files.Count, ByteSizeFormatter.Format(totalBytes, _loc.CurrentLanguageCode)),
-            UsePermanentDelete ? _loc["Cleanup.Mode.Permanent"] : _loc["Disk.SendToRecycle"],
-            UsePermanentDelete ? RiskLevel.Advanced : RiskLevel.Safe,
+            permanent ? _loc["Cleanup.Mode.Permanent"] : _loc["Disk.SendToRecycle"],
+            permanent ? RiskLevel.Advanced : RiskLevel.Safe,
             files.Take(30).Select(f => f.FullPath).ToList(),
-            UsePermanentDelete ? null : _loc["Cleanup.Mode.RecycleBin"],
-            IsDestructive: UsePermanentDelete));
+            emptyBin ? _loc["Cleanup.BinWarning"] : permanent ? null : _loc["Cleanup.Mode.RecycleBin"],
+            IsDestructive: permanent));
 
         if (!confirmed) return;
 
@@ -199,7 +216,7 @@ public sealed partial class CustomCleanupViewModel : ObservableObject
     [RelayCommand]
     private async Task ExcludeFileAsync(CleanupFileEntry? entry)
     {
-        if (entry is null) return;
+        if (entry is null || entry.CategoryId == "recycle_bin") return;
         var dir = Path.GetDirectoryName(entry.FullPath);
         if (string.IsNullOrWhiteSpace(dir)) return;
         if (!_settings.Current.ExcludedPaths.Contains(dir, StringComparer.OrdinalIgnoreCase))
@@ -221,11 +238,23 @@ public sealed partial class CustomCleanupViewModel : ObservableObject
             if (string.Equals(Path.GetDirectoryName(DisplayedFiles[i].FullPath), dir, StringComparison.OrdinalIgnoreCase))
                 DisplayedFiles.RemoveAt(i);
         }
+        RefreshSelection();
     }
 
-    private void UpdateSummary(int count, long bytes, int skipped)
+    private void RefreshSelection()
     {
-        SelectionSummary = $"{_loc["Common.Selected"]}: {count:N0} · {ByteSizeFormatter.Format(bytes, _loc.CurrentLanguageCode)}";
-        StatusMessage = skipped > 0 ? $"{SelectionSummary} (Skipped protected/inaccessible: {skipped})" : SelectionSummary;
+        if (!HasAnalyzed) return;
+        var count = 0;
+        long bytes = 0;
+        foreach (var node in WindowsCategories.Concat(AppCategories).Where(n => n.IsChecked))
+        {
+            foreach (var file in node.Model.Files.Where(f => f.IsSelected))
+            {
+                count++;
+                bytes += file.SizeBytes;
+            }
+        }
+        SelectionSummary = $"{_loc["Common.Selected"]} {count:N0} · {ByteSizeFormatter.Format(bytes, _loc.CurrentLanguageCode)}";
+        StatusMessage = _skipped > 0 ? $"{SelectionSummary} ({_loc.Format("Cleanup.SelectedSkipped", _skipped)})" : SelectionSummary;
     }
 }

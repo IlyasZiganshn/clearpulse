@@ -120,7 +120,7 @@
             </Border>
 
             <!-- 3. Results -->
-            <Grid Visibility="{Binding HasResults, Converter={StaticResource BoolToVis}}">
+            <Grid IsEnabled="{Binding IsCleaning, Converter={StaticResource InverseBool}}" Visibility="{Binding HasResults, Converter={StaticResource BoolToVis}}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -139,7 +139,7 @@
                             <TextBlock Text="{h:Loc QuickClean.Reclaimable}" FontSize="11.5" FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                             <TextBlock Text="{Binding ReclaimableText}" FontSize="30" FontWeight="Bold" Margin="0,2,0,0" />
-                            <TextBlock Text="{Binding SelectionSummary}" FontSize="12"
+                            <TextBlock TextWrapping="Wrap" Text="{Binding SelectionSummary}" FontSize="12"
                                        Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" />
                         </StackPanel>
 
@@ -153,7 +153,7 @@
                             <Button x:Name="BtnQuickCleanRun" Style="{StaticResource PrimaryButtonStyle}"
                                     AutomationProperties.AutomationId="BtnQuickCleanRun"
                                     Command="{Binding RunCleanCommand}" Content="{Binding CleanButtonText}"
-                                    Height="40" Padding="20,0" MinWidth="170" />
+                                    Height="40" Padding="14,0" MinWidth="130" />
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -182,7 +182,7 @@
 
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" />
-                                            <TextBlock Text="{Binding Description}" FontSize="11.5" TextTrimming="CharacterEllipsis"
+                                            <TextBlock Text="{Binding Description}" FontSize="12" TextWrapping="Wrap"
                                                        Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" />
                                         </StackPanel>
 

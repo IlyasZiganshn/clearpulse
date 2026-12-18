@@ -30,7 +30,7 @@
 [CmdletBinding()]
 param(
     [string]$Repo = "IlyasZiganshn/clearpulse",
-    [string]$Version = "1.0.0",
+    [string]$Version = "",
     [switch]$Private,
     [switch]$SkipTag
 )
@@ -83,6 +83,7 @@ try {
     # The version must exist in the places users can see it, or the release notes come out empty
     # and the binary reports a different number than the tag.
     $props = Get-Content (Join-Path $repoRoot "Directory.Build.props") -Raw -Encoding utf8
+    if (-not $Version) { $Version = ([xml]$props).Project.PropertyGroup.VersionPrefix }
     if ($props -notmatch [regex]::Escape("<VersionPrefix>$Version</VersionPrefix>")) {
         throw "Directory.Build.props does not declare VersionPrefix $Version. Bump it, or pass the matching -Version."
     }

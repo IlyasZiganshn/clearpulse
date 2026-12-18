@@ -193,6 +193,13 @@ public sealed partial class RegistryCleanerViewModel : ObservableObject
 
     private void UpdateSelectionState()
     {
-        HasSelectedFindings = Findings.Any(f => f.IsSelected);
+        var selectedCount = Findings.Count(f => f.IsSelected);
+        HasSelectedFindings = selectedCount > 0;
+        if (Findings.Count > 0)
+        {
+            StatusMessage = selectedCount > 0
+                ? $"{selectedCount} of {Findings.Count} selected — verified .reg backup created before applying"
+                : $"{Findings.Count} findings (unchecked by default — review before applying)";
+        }
     }
 }

@@ -1,12 +1,24 @@
 namespace ClearPulse.Core.Models;
 
-public sealed class CleanupFileEntry
+public sealed class CleanupFileEntry : System.ComponentModel.INotifyPropertyChanged
 {
     public string FullPath { get; init; } = string.Empty;
     public long SizeBytes { get; init; }
     public DateTime LastWriteTimeUtc { get; init; }
     public string CategoryId { get; init; } = string.Empty;
-    public bool IsSelected { get; set; } = true;
+    private bool _isSelected = true;
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (_isSelected == value) return;
+            _isSelected = value;
+            PropertyChanged?.Invoke(this, new(nameof(IsSelected)));
+        }
+    }
 }
 
 public sealed class CleanupCategoryItem

@@ -20,9 +20,54 @@
     <Icon Id="ClearPulseIcon" SourceFile="$(var.IconPath)" />
     <Property Id="ARPPRODUCTICON" Value="ClearPulseIcon" />
     <Property Id="ARPCOMMENTS" Value="Windows Maintenance, Cleanup &amp; Optimization Utility" />
-    <Property Id="ARPNOREPAIR" Value="yes" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/IlyasZiganshn/clearpulse" />
+    <Property Id="INSTALLFOLDER" Secure="yes">
+      <RegistrySearch Id="PreviousLocation" Root="HKLM" Key="Software\ClearPulse\Installer"
+                      Name="Location" Type="raw" Bitness="always64" />
+    </Property>
+    <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" />
+    <Property Id="DESKTOP_SHORTCUT" Value="1" Secure="yes" />
+    <Property Id="STARTMENU_SHORTCUT" Value="1" Secure="yes" />
 
-    <ui:WixUI Id="WixUI_FeatureTree" />
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch ClearPulse" />
+    <CustomAction Id="LaunchClearPulse" BinaryRef="Wix4UtilCA_X64"
+                  DllEntry="WixShellExec" Impersonate="yes" Return="ignore" />
+    <UI>
+      <Dialog Id="ShortcutsDlg" Width="370" Height="270" Title="[ProductName] Setup">
+        <Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="yes" Text="WixUI_Bmp_Banner" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="315" Height="16" Transparent="yes" NoPrefix="yes"
+                 Text="{\WixUI_Font_Title}Choose shortcuts" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="310" Height="16" Transparent="yes"
+                 Text="Choose where to create shortcuts for all users." />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="Desktop" Type="CheckBox" X="24" Y="75" Width="310" Height="18" Property="DESKTOP_SHORTCUT"
+                 CheckBoxValue="1" Text="Create a shortcut on the &amp;desktop" />
+        <Control Id="StartMenu" Type="CheckBox" X="24" Y="102" Width="310" Height="18" Property="STARTMENU_SHORTCUT"
+                 CheckBoxValue="1" Text="Add ClearPulse to the &amp;Start menu" />
+        <Control Id="Info" Type="Text" X="25" Y="150" Width="305" Height="42"
+                 Text="You can choose the installation folder on the next page. Your settings and backups are kept when you uninstall ClearPulse." />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="&amp;Back">
+          <Publish Event="NewDialog" Value="LicenseAgreementDlg" />
+        </Control>
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="&amp;Next">
+          <Publish Event="NewDialog" Value="InstallDirDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="Cancel">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+      <Publish Dialog="LicenseAgreementDlg" Control="Next" Event="NewDialog" Value="ShortcutsDlg"
+               Order="10" Condition="LicenseAccepted = &quot;1&quot;" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="ShortcutsDlg" Order="10" />
+      <Publish Dialog="ExitDialog" Control="Finish" Property="WixShellExecTarget"
+               Value="[INSTALLFOLDER]ClearPulse.exe" Order="1" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchClearPulse" Order="2"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.ArtworkDir)\Banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.ArtworkDir)\Welcome.bmp" />
     <WixVariable Id="WixUILicenseRtf" Value="$(var.LicensePath)" />
 
     <StandardDirectory Id="ProgramFiles6432Folder">
@@ -36,11 +81,14 @@
     <StandardDirectory Id="DesktopFolder" />
 
     <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component Id="InstallLocation" Guid="*" Bitness="always64">
+        <RegistryValue Root="HKLM" Key="Software\ClearPulse\Installer" Name="Location" Value="[INSTALLFOLDER]" Type="string" KeyPath="yes" />
+      </Component>
       <Files Include="$(var.PublishDir)\**" />
     </ComponentGroup>
 
     <ComponentGroup Id="StartMenuShortcuts" Directory="ClearPulseMenuFolder">
-      <Component Id="StartMenuShortcutComp" Guid="4B8F12D9-6E3A-47F2-9D1C-5C2A8E3F0101">
+      <Component Id="StartMenuShortcutComp" Condition="STARTMENU_SHORTCUT = 1" Guid="4B8F12D9-6E3A-47F2-9D1C-5C2A8E3F0101">
         <Shortcut Id="ClearPulseStartShortcut"
                   Name="ClearPulse"
                   Description="Windows System Maintenance &amp; Optimization Utility"
@@ -48,38 +96,31 @@
                   WorkingDirectory="INSTALLFOLDER"
                   Icon="ClearPulseIcon" />
         <RemoveFolder Id="RemoveClearPulseMenuFolder" On="uninstall" />
-        <RegistryValue Root="HKCU" Key="Software\ClearPulse\Installer" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+        <RegistryValue Root="HKLM" Key="Software\ClearPulse\Installer" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </ComponentGroup>
 
     <ComponentGroup Id="DesktopShortcuts" Directory="DesktopFolder">
-      <Component Id="DesktopShortcutComp" Guid="7C9E21A4-8B4D-42E1-A6F3-9D1B7E4C0202">
+      <Component Id="DesktopShortcutComp" Condition="DESKTOP_SHORTCUT = 1" Guid="7C9E21A4-8B4D-42E1-A6F3-9D1B7E4C0202">
         <Shortcut Id="ClearPulseDesktopShortcut"
                   Name="ClearPulse"
                   Description="Windows System Maintenance &amp; Optimization Utility"
                   Target="[INSTALLFOLDER]ClearPulse.exe"
                   WorkingDirectory="INSTALLFOLDER"
                   Icon="ClearPulseIcon" />
-        <RegistryValue Root="HKCU" Key="Software\ClearPulse\Installer" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+        <RegistryValue Root="HKLM" Key="Software\ClearPulse\Installer" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </ComponentGroup>
 
     <Feature Id="MainApplication"
              Title="ClearPulse Application"
-             Description="Installs ClearPulse self-contained x64 application files and Start Menu shortcut. User settings and registry backups in %LocalAppData%\ClearPulse are preserved."
+             Description="Installs ClearPulse self-contained x64 application files. User settings and registry backups in %LocalAppData%\ClearPulse are preserved."
              Level="1"
              ConfigurableDirectory="INSTALLFOLDER"
              AllowAbsent="no">
       <ComponentGroupRef Id="AppFiles" />
       <ComponentGroupRef Id="StartMenuShortcuts" />
-    </Feature>
-
-    <Feature Id="DesktopShortcutFeature"
-             Title="Desktop Shortcut"
-             Description="Creates a ClearPulse shortcut on the Desktop."
-             Level="1">
       <ComponentGroupRef Id="DesktopShortcuts" />
     </Feature>
-
   </Package>
 </Wix>

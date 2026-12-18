@@ -4,8 +4,8 @@ Launches the real ClearPulse binary in an isolated user profile, walks every
 navigation section, and saves one screenshot per section.
 
 Usage:
-    python scripts/visual_qa_capture.py --phase before --theme dark --lang en
-    python scripts/visual_qa_capture.py --phase after --theme light --lang ru --size 1280x720
+    python tests/visual/visual_qa_capture.py --phase before --theme dark --lang en
+    python tests/visual/visual_qa_capture.py --phase after --theme light --lang ru --size 1280x720
 """
 
 from __future__ import annotations
@@ -21,24 +21,24 @@ import time
 
 from pywinauto import Application
 
-REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DEFAULT_APP = os.path.join(REPO_ROOT, "artifacts", "release", "app", "win-x64", "ClearPulse.exe")
 QA_ROOT = os.path.join(REPO_ROOT, "artifacts", "visual-qa")
 
 SECTIONS = [
-    ("quick-clean", "NavQuickClean", "QuickCleanTitle"),
+    ("quick-clean", "NavCleanupHub/TabCleanupQuick", "QuickCleanTitle"),
     ("dashboard", "NavDashboard", "DashboardTitle"),
-    ("health-check", "NavHealthCheck", "HealthTitle"),
-    ("cleanup", "NavCustomCleanup", "CleanupTitle"),
+    ("health-check", "NavCleanupHub/TabCleanupCheckup", "HealthTitle"),
+    ("cleanup", "NavCleanupHub/TabCleanupCustom", "CleanupTitle"),
     ("registry", "NavRegistry", "RegistryTitle"),
-    ("uninstaller", "NavUninstaller", "UninstallerTitle"),
-    ("startup", "NavStartup", "StartupTitle"),
-    ("disk-analyzer", "NavDiskAnalyzer", "DiskTitle"),
-    ("duplicate-finder", "NavDuplicateFinder", "DuplicateTitle"),
+    ("uninstaller", "NavStorageHub/TabStorageApps", "UninstallerTitle"),
+    ("startup", "NavSpeedHub/TabSpeedStartup", "StartupTitle"),
+    ("disk-analyzer", "NavStorageHub/TabStorageDisk", "DiskTitle"),
+    ("duplicate-finder", "NavStorageHub/TabStorageDuplicates", "DuplicateTitle"),
     ("system-information", "NavSystemInfo", "SysInfoTitle"),
     ("maintenance", "NavSystemMaintenance", "MaintTitle"),
-    ("performance", "NavPerformanceOptimizer", "PerfTitle"),
-    ("privacy", "NavPrivacy", "PrivacyTitle"),
+    ("performance", "NavSpeedHub/TabSpeedMemory", "PerfTitle"),
+    ("privacy", "NavCleanupHub/TabCleanupPrivacy", "PrivacyTitle"),
     ("backup-restore", "NavBackupRestore", "BackupTitle"),
     ("settings", "NavSettings", "SettingsTitle"),
 ]
@@ -49,7 +49,7 @@ user32 = ctypes.windll.user32
 
 def resize_window(handle: int, width: int, height: int) -> None:
     hwnd = user32.GetAncestor(handle, 2)  # GA_ROOT
-    user32.SetWindowPos(hwnd, 0, 0, 0, width, height, 0x0004 | 0x0002 | 0x0010)
+    user32.SetWindowPos(hwnd, 0, 0, 0, width, height, 0x0004 | 0x0010)
 
 
 def seed_settings(local_appdata: str, theme: str, lang: str) -> None:
@@ -58,6 +58,8 @@ def seed_settings(local_appdata: str, theme: str, lang: str) -> None:
     payload = {
         "LanguageCode": "ru-RU" if lang == "ru" else "en-US",
         "ThemeMode": THEME_ENUM[theme],
+        "AdvancedMode": True,
+        "ExcludedPaths": [os.environ["SystemRoot"], os.environ["ProgramData"]],
     }
     with open(os.path.join(app_dir, "settings.json"), "w", encoding="utf-8") as fh:
         json.dump(payload, fh, indent=2)
@@ -65,20 +67,11 @@ def seed_settings(local_appdata: str, theme: str, lang: str) -> None:
 
 def capture(win, path: str) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    try:
-        img = win.capture_as_image()
-        if img.mode != "RGB":
-            img = img.convert("RGB")
-        img.save(path)
-        return
-    except Exception:
-        pass
-
     import win32gui
     import win32ui
     from PIL import Image
 
-    hwnd = win.handle
+    hwnd = getattr(win, "handle", win)
     left, top, right, bottom = win32gui.GetWindowRect(hwnd)
     w, h = max(1, right - left), max(1, bottom - top)
     hwnd_dc = win32gui.GetWindowDC(hwnd)
@@ -107,7 +100,6 @@ def main() -> int:
     ap.add_argument("--app", default=DEFAULT_APP)
     ap.add_argument("--sections", default="")
     ap.add_argument("--tag", default="")
-    ap.add_argument("--action", default="", help="python expression executed against (win) before navigation")
     args = ap.parse_args()
 
     width, height = (int(v) for v in args.size.lower().split("x"))
@@ -121,9 +113,13 @@ def main() -> int:
     for folder in (local, roaming, temp):
         os.makedirs(folder, exist_ok=True)
     seed_settings(local, args.theme, args.lang)
+    sample = os.path.join(temp, "clearpulse-sample.tmp")
+    with open(sample, "wb") as fh:
+        fh.truncate(24 * 1024 * 1024)
+    old = time.time() - 72 * 3600
+    os.utime(sample, (old, old))
 
     env = os.environ.copy()
-    env.pop("DOTNET_ROOT", None)
     env["LOCALAPPDATA"] = local
     env["APPDATA"] = roaming
     env["TEMP"] = env["TMP"] = temp
@@ -140,22 +136,19 @@ def main() -> int:
         resize_window(win.handle, width, height)
         time.sleep(1.2)
 
-        if args.action:
-            exec(args.action, {"win": win, "time": time, "capture": capture, "os": os})
-
         shot_dir = os.path.join(QA_ROOT, args.phase)
         count = 0
         for slug, nav_id, title_id in SECTIONS:
             if wanted and slug not in wanted:
                 continue
-            nav = win.child_window(auto_id=nav_id)
-            nav.wait("visible", timeout=20)
-            try:
-                nav.select()
-            except Exception:
-                nav.click_input()
+            for control_id in nav_id.split("/"):
+                nav = win.child_window(auto_id=control_id)
+                nav.wait("visible", timeout=20)
+                nav.wrapper_object().select()
             win.child_window(auto_id=title_id).wait("visible", timeout=25)
-            time.sleep(1.8)
+            if slug == "disk-analyzer":
+                win.child_window(auto_id="DiskDriveCombo").wrapper_object().select(1)
+            time.sleep(0.9)
             suffix = f"_{args.tag}" if args.tag else ""
             path = os.path.join(
                 shot_dir, slug, f"{slug}_{args.theme}_{args.lang}_{width}x{height}{suffix}.png"

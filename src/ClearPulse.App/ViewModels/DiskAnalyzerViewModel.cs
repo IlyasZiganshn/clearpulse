@@ -88,7 +88,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
         try
         {
             var progress = new Progress<(int FilesScanned, string CurrentFolder)>(p =>
-                StatusMessage = $"{p.FilesScanned:N0} files · {p.CurrentFolder}");
+                StatusMessage = $"{_loc["Cleanup.FileCount"]} {p.FilesScanned:N0} · {p.CurrentFolder}");
 
             var res = await _disk.AnalyzeAsync(SelectedDrivePath, progress, _cts.Token);
             foreach (var d in res.Distribution)
@@ -97,7 +97,7 @@ public sealed partial class DiskAnalyzerViewModel : ObservableObject
                 LargestFiles.Add(lf);
 
             SetCurrentNode(res.RootNode, pushHistory: false);
-            StatusMessage = $"{res.TotalFiles:N0} files analyzed in {res.Duration.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture)}s · Total: {ByteSizeFormatter.Format(res.RootNode.SizeBytes, _loc.CurrentLanguageCode)}";
+            StatusMessage = _loc.Format("Disk.AnalysisSummary", res.TotalFiles, res.Duration.TotalSeconds, ByteSizeFormatter.Format(res.RootNode.SizeBytes, _loc.CurrentLanguageCode));
         }
         catch (OperationCanceledException)
         {

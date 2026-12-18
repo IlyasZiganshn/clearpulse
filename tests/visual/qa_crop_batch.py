@@ -1,7 +1,7 @@
 """Batch crop helper for visual QA region inspection.
 
 Usage from the repo root:
-    python -c "import sys; sys.path.insert(0,'scripts'); import qa_crop_batch as q; [q.crop(*r) for r in q.REQUESTED]"
+    python -c "import sys; sys.path.insert(0,'tests/visual'); import qa_crop_batch as q; [q.crop(*r) for r in q.REQUESTED]"
 """
 
 import os

@@ -5,7 +5,8 @@ from pages.clearpulse_page import ClearPulsePage
 
 
 @pytest.mark.smoke
-def test_all_14_sections_navigate_and_render(app):
+@pytest.mark.timeout(240)
+def test_all_15_sections_via_simple_hubs_and_advanced_mode(app):
     win, _ = app
     page = ClearPulsePage(win)
 
@@ -13,9 +14,32 @@ def test_all_14_sections_navigate_and_render(app):
     page.wait_until(lambda: "Windows" in page.get_text(page.by_id("DashboardWindowsLabel")), timeout=15)
     page.wait_visible(page.by_id("DashboardNoActivityText"), timeout=10)
 
-    for nav_id, title_id in page.NAV_SCREENS:
+    # Simple Mode (default): Advanced items are hidden to avoid clutter
+    assert not page.by_id("NavRegistry").exists(timeout=0.5)
+
+    for nav_id, title_id in page.SIMPLE_NAV_SCREENS:
         title = page.navigate_to(nav_id, title_id)
         assert title.strip() != "", f"Empty title on screen {nav_id}"
+
+    # Verify every unified Hub tab renders its screen cleanly (avoid re-clicking active nav item)
+    assert page.navigate_hub_tab("NavCleanupHub", "TabCleanupQuick", "QuickCleanTitle").strip() != ""
+    assert page.select_hub_tab("TabCleanupCheckup", "HealthTitle").strip() != ""
+    assert page.select_hub_tab("TabCleanupCustom", "CleanupTitle").strip() != ""
+    assert page.select_hub_tab("TabCleanupPrivacy", "PrivacyTitle").strip() != ""
+
+    assert page.navigate_hub_tab("NavStorageHub", "TabStorageDisk", "DiskTitle").strip() != ""
+    assert page.select_hub_tab("TabStorageApps", "UninstallerTitle").strip() != ""
+    assert page.select_hub_tab("TabStorageDuplicates", "DuplicateTitle").strip() != ""
+
+    assert page.navigate_hub_tab("NavSpeedHub", "TabSpeedStartup", "StartupTitle").strip() != ""
+    assert page.select_hub_tab("TabSpeedMemory", "PerfTitle").strip() != ""
+
+    # Turn on Advanced Mode -> reveals pro tools in sidebar
+    page.set_advanced_mode(True)
+    page.wait_visible(page.by_id("NavRegistry"), timeout=5)
+    for nav_id, title_id in page.ADVANCED_NAV_SCREENS:
+        title = page.navigate_to(nav_id, title_id)
+        assert title.strip() != "", f"Empty title on advanced screen {nav_id}"
 
     page.screenshot("smoke_settings_en")
 
@@ -32,7 +56,7 @@ def test_bilingual_en_ru_and_theme_switching(app):
     page.toggle_language()
     page.wait_until(lambda: page.get_lang_badge() == "RU", timeout=5)
     assert page.get_text(page.by_id("DashboardTitle")) == "Обзор системы"
-    assert page.navigate_to("NavCustomCleanup", "CleanupTitle") == "Выборочная очистка"
+    assert page.navigate_hub_tab("NavCleanupHub", "TabCleanupCustom", "CleanupTitle") == "Выборочная очистка"
 
     # Toggle Dark/Light theme and capture visual artifact
     page.toggle_theme()
@@ -49,7 +73,7 @@ def test_health_check_isolated_temp_scan_and_detail_drawer(app):
     win, _ = app
     page = ClearPulsePage(win)
 
-    page.navigate_to("NavHealthCheck", "HealthTitle")
+    page.navigate_hub_tab("NavCleanupHub", "TabCleanupCheckup", "HealthTitle")
     page.click(page.by_id("BtnHealthStartScan"))
 
     # Wait until Review stage summary appears
@@ -69,7 +93,7 @@ def test_custom_cleanup_tabs_analyze_and_confirm_modal(app):
     win, tmp_path = app
     page = ClearPulsePage(win)
 
-    page.navigate_to("NavCustomCleanup", "CleanupTitle")
+    page.navigate_hub_tab("NavCleanupHub", "TabCleanupCustom", "CleanupTitle")
 
     # Regression check: switching between Windows and Applications tabs updates visible category list
     app_tab = win.child_window(title="Applications", control_type="RadioButton")
@@ -101,6 +125,7 @@ def test_registry_audit_conservative_scan_and_backups_tabs(app):
     win, _ = app
     page = ClearPulsePage(win)
 
+    page.set_advanced_mode(True)
     page.navigate_to("NavRegistry", "RegistryTitle")
     page.click(page.by_id("BtnRegistryScan"))
     page.wait_until(
@@ -126,11 +151,12 @@ def test_uninstaller_and_system_info_tabs_real_data(app):
     win, _ = app
     page = ClearPulsePage(win)
 
-    page.navigate_to("NavUninstaller", "UninstallerTitle")
+    page.navigate_hub_tab("NavStorageHub", "TabStorageApps", "UninstallerTitle")
     grid = page.by_id("UninstallerGrid")
     page.wait_visible(grid, timeout=15)
     page.type_text(page.by_id("UninstallerSearchBox"), "ClearPulse_NonExistent_XYZ")
 
+    page.set_advanced_mode(True)
     page.navigate_to("NavSystemInfo", "SysInfoTitle")
     page.wait_until(lambda: "Windows" in page.get_text(page.by_id("SysInfoHeaderSummary")), timeout=15)
     # Regression check: System Info tabs switch cleanly
@@ -146,10 +172,10 @@ def test_settings_persistence_and_privacy_startup_render(app):
     win, tmp_path = app
     page = ClearPulsePage(win)
 
-    page.navigate_to("NavStartup", "StartupTitle")
+    page.navigate_hub_tab("NavSpeedHub", "TabSpeedStartup", "StartupTitle")
     page.wait_visible(page.by_id("StartupGrid"), timeout=15)
 
-    page.navigate_to("NavPrivacy", "PrivacyTitle")
+    page.navigate_hub_tab("NavCleanupHub", "TabCleanupPrivacy", "PrivacyTitle")
     page.wait_visible(win.child_window(title="Location Permissions", control_type="Button"), timeout=10)
 
     page.navigate_to("NavSettings", "SettingsTitle")
@@ -172,7 +198,7 @@ def test_quick_clean_executes_sandboxed_cleanup(app):
     old_ts = time.time() - 3600
     os.utime(cached_file, (old_ts, old_ts))
 
-    page.navigate_to("NavQuickClean", "QuickCleanTitle")
+    page.navigate_hub_tab("NavCleanupHub", "TabCleanupQuick", "QuickCleanTitle")
     page.click(page.by_id("BtnQuickCleanScan"))
     page.wait_visible(page.by_id("BtnQuickCleanRun"), timeout=25)
 
@@ -204,7 +230,7 @@ def test_health_check_executes_sandboxed_browser_cleanup(app):
     old_ts = time.time() - 3600
     os.utime(cached_file, (old_ts, old_ts))
 
-    page.navigate_to("NavHealthCheck", "HealthTitle")
+    page.navigate_hub_tab("NavCleanupHub", "TabCleanupCheckup", "HealthTitle")
     page.click(page.by_id("BtnHealthStartScan"))
     page.wait_visible(page.by_id("HealthSummaryText"), timeout=25)
 
@@ -234,11 +260,11 @@ def test_custom_cleanup_executes_sandboxed_app_cache_cleanup(app):
     old_ts = time.time() - 3600
     os.utime(cached_file, (old_ts, old_ts))
 
-    page.navigate_to("NavCustomCleanup", "CleanupTitle")
+    page.navigate_hub_tab("NavCleanupHub", "TabCleanupCustom", "CleanupTitle")
 
-    # Uncheck default Windows categories so only sandboxed Applications cache is cleaned
-    for idx in range(3):
-        chk = win.child_window(control_type="CheckBox", found_index=idx + 1).wrapper_object()
+    # Uncheck default Windows categories inside WindowsCategoriesList so only sandboxed Applications cache is cleaned
+    win_list = page.by_id("WindowsCategoriesList")
+    for chk in win_list.wrapper_object().descendants(control_type="CheckBox"):
         if chk.get_toggle_state() == 1:
             chk.toggle()
 
@@ -253,7 +279,7 @@ def test_custom_cleanup_executes_sandboxed_app_cache_cleanup(app):
     confirm_dlg.child_window(auto_id="ConfirmBtn").wrapper_object().invoke()
     confirm_dlg.wait_not("visible", timeout=10)
 
-    page.wait_until(lambda: "Freed" in page.get_text(page.by_id("CleanupStatusText")), timeout=20)
+    page.wait_until(lambda: "Processed" in page.get_text(page.by_id("CleanupStatusText")), timeout=20)
     assert not cached_file.exists(), "Custom Cleanup should have cleaned sandboxed Edge cache file"
 
 
@@ -262,6 +288,7 @@ def test_system_maintenance_dns_flush_executes(app):
     win, _ = app
     page = ClearPulsePage(win)
 
+    page.set_advanced_mode(True)
     page.navigate_to("NavSystemMaintenance", "MaintTitle")
     page.wait_visible(win.child_window(title="Flush DNS Resolver Cache"), timeout=10)
 
@@ -270,3 +297,15 @@ def test_system_maintenance_dns_flush_executes(app):
     run_btn.wrapper_object().invoke()
 
     page.wait_until(lambda: page.get_text(page.by_id("MaintConsoleBox")).strip() != "", timeout=15)
+
+
+@pytest.mark.e2e
+def test_titlebar_changes_sync_to_open_settings(app):
+    win, _ = app
+    page = ClearPulsePage(win)
+    page.navigate_to("NavSettings", "SettingsTitle")
+    page.toggle_language()
+    page.wait_until(lambda: page.get_lang_badge() == "RU")
+    assert "ru-RU" in page.by_id("SettingsLanguageCombo").wrapper_object().selected_text()
+    page.toggle_theme()
+    assert page.by_id("SettingsThemeCombo").wrapper_object().selected_text() in ("Тёмная тема", "Светлая тема")

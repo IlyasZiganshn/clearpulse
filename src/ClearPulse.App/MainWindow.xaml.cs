@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -19,6 +19,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = viewModel;
+        var workArea = SystemParameters.WorkArea;
+        Width = Math.Min(Width, workArea.Width);
+        Height = Math.Min(Height, workArea.Height);
 
         ContentHost.RenderTransform = _pageOffset;
 
@@ -29,6 +32,8 @@ public partial class MainWindow : Window
 
     private void OnShellPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MainWindowViewModel.LanguageBadge))
+            UpdateMaximizeGlyph();
         if (e.PropertyName == nameof(MainWindowViewModel.CurrentViewModel))
             AnimatePageIn();
     }
@@ -36,9 +41,10 @@ public partial class MainWindow : Window
     /// <summary>Fades and lifts the active screen into place on every navigation.</summary>
     private void AnimatePageIn()
     {
+        if (!SystemParameters.ClientAreaAnimation) return;
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240)) { EasingFunction = ease };
-        var rise = new DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(280)) { EasingFunction = ease };
+        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(135)) { EasingFunction = ease };
+        var rise = new DoubleAnimation(4, 0, TimeSpan.FromMilliseconds(155)) { EasingFunction = ease };
 
         ContentHost.BeginAnimation(OpacityProperty, fade);
         _pageOffset.BeginAnimation(TranslateTransform.YProperty, rise);

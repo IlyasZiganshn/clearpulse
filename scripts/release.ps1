@@ -4,7 +4,8 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "",
+    [ValidatePattern("^[A-Za-z0-9_-]+$")][string]$OutputName = "release",
     [string]$Publisher = "Ilyas Ziganshin",
     [string]$Copyright = "Copyright (c) 2026 Ilyas Ziganshin",
     [string]$DotNetExe = "",
@@ -20,6 +21,9 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+if (-not $Version) {
+    $Version = ([xml](Get-Content (Join-Path $repoRoot "Directory.Build.props") -Raw)).Project.PropertyGroup.VersionPrefix
+}
 $slnPath = Join-Path $repoRoot "ClearPulse.sln"
 $appCsproj = Join-Path $repoRoot "src\ClearPulse.App\ClearPulse.App.csproj"
 $wxsPath = Join-Path $repoRoot "installer\wix\Package.wxs"
@@ -46,22 +50,28 @@ if ([string]::IsNullOrWhiteSpace($WixExe) -or -not (Test-Path $WixExe)) {
     throw "wix.exe not found on PATH. Install WiX Toolset v5 or supply -WixExe."
 }
 
-$releaseRoot = Join-Path $repoRoot "artifacts\release"
+$releaseRoot = Join-Path $repoRoot "artifacts\$OutputName"
 $publishDir = Join-Path $releaseRoot "app\win-x64"
 $installerDir = Join-Path $releaseRoot "installer"
 $msiPath = Join-Path $installerDir "ClearPulse-$Version-win-x64.msi"
 $manifestPath = Join-Path $releaseRoot "release-manifest.json"
 
-Write-Host "=== 1. Cleaning release output directory: $releaseRoot ==="
-if (Test-Path $releaseRoot) {
-    Remove-Item -Path $releaseRoot -Recurse -Force
-}
-New-Item -ItemType Directory -Force -Path $publishDir, $installerDir | Out-Null
-
 $numericVersion = ($Version -split '[-+]')[0]
 if ($numericVersion -notmatch '^\d+\.\d+\.\d+$') {
     throw "Unsupported version prefix in '$Version' (expected major.minor.build[-prerelease])."
 }
+
+if ($Version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.+-]+)?$') {
+    throw "Invalid version '$Version'."
+}
+Write-Host "=== 1. Preparing release directories ==="
+# Keep other installer versions, manifests and portable packages intact until the build succeeds.
+if (Test-Path -LiteralPath $publishDir) {
+    $resolved = (Resolve-Path -LiteralPath $publishDir).Path
+    if ($resolved -ne (Join-Path $repoRoot "artifacts\$OutputName\app\win-x64")) { throw "Unexpected publish directory." }
+    Remove-Item -LiteralPath $resolved -Recurse -Force
+}
+New-Item -ItemType Directory -Force -Path $publishDir, $installerDir | Out-Null
 
 $msbuildProps = @(
     "-p:Version=$Version",
@@ -120,17 +130,23 @@ $binariesSigned = & $signScript `
     -Description "ClearPulse"
 
 Write-Host "=== 5. Building WiX v5 MSI Installer ==="
-$wixExts = & $WixExe extension list -g 2>$null
-if (-not ($wixExts -match "WixToolset\.UI\.wixext")) {
-    & $WixExe extension add -g WixToolset.UI.wixext/5.0.2
-    if ($LASTEXITCODE -ne 0) { throw "Failed to install WixToolset.UI.wixext." }
+foreach ($extension in @("WixToolset.UI.wixext", "WixToolset.Util.wixext")) {
+    $installed = @(& $WixExe extension list) + @(& $WixExe extension list -g)
+    if (-not ($installed -match [regex]::Escape($extension))) {
+        & $WixExe extension add "$extension/5.0.2"
+        if ($LASTEXITCODE -ne 0) { throw "Failed to install $extension." }
+    }
 }
+$artworkDir = Join-Path $releaseRoot 'artwork'
+New-Item -ItemType Directory -Force -Path $artworkDir | Out-Null
+& (Join-Path $repoRoot 'installer\wix\Artwork.ps1') -OutputDirectory $artworkDir
 & $WixExe build $wxsPath `
     -arch x64 `
-    -ext WixToolset.UI.wixext `
+    -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext `
     -d "ProductVersion=$numericVersion" `
     -d "PublisherName=$Publisher" `
     -d "PublishDir=$publishDir" `
+    -d "ArtworkDir=$artworkDir" `
     -d "IconPath=$iconPath" `
     -d "LicensePath=$licensePath" `
     -out $msiPath
@@ -168,12 +184,16 @@ $manifest = [ordered]@{
     installerSha256 = $msiHash
 }
 
-$manifest | ConvertTo-Json -Depth 4 | Set-Content -Path $manifestPath -Encoding UTF8
-
 Write-Host "=== 8. Packaging portable archive and checksums ==="
 $portablePath = Join-Path $installerDir "ClearPulse-$Version-win-x64-portable.zip"
-if (Test-Path $portablePath) { Remove-Item -Path $portablePath -Force }
-Compress-Archive -Path (Join-Path $publishDir "*") -DestinationPath $portablePath -CompressionLevel Optimal
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archiveTemp = "$portablePath.$([guid]::NewGuid().ToString('N')).tmp"
+try {
+    [IO.Compression.ZipFile]::CreateFromDirectory($publishDir, $archiveTemp)
+    Move-Item -LiteralPath $archiveTemp -Destination $portablePath -Force
+} finally {
+    if (Test-Path -LiteralPath $archiveTemp) { Remove-Item -LiteralPath $archiveTemp }
+}
 
 $checksumTargets = @($msiPath, $portablePath)
 $checksumPath = Join-Path $releaseRoot "SHA256SUMS.txt"
@@ -184,11 +204,10 @@ $checksumLines = foreach ($target in $checksumTargets) {
 $checksumLines | Set-Content -Path $checksumPath -Encoding ASCII
 
 # Fold the portable artefacts into the manifest so consumers can verify both downloads.
-$manifest = Get-Content -Path $manifestPath -Raw | ConvertFrom-Json
-$manifest | Add-Member -NotePropertyName portableFile -NotePropertyValue (Split-Path -Leaf $portablePath) -Force
-$manifest | Add-Member -NotePropertyName portableBytes -NotePropertyValue (Get-Item $portablePath).Length -Force
-$manifest | Add-Member -NotePropertyName portableSha256 -NotePropertyValue (Get-FileHash -Path $portablePath -Algorithm SHA256).Hash -Force
-$manifest | Add-Member -NotePropertyName checksumsFile -NotePropertyValue (Split-Path -Leaf $checksumPath) -Force
+$manifest.portableFile = Split-Path -Leaf $portablePath
+$manifest.portableBytes = (Get-Item $portablePath).Length
+$manifest.portableSha256 = (Get-FileHash -Path $portablePath -Algorithm SHA256).Hash
+$manifest.checksumsFile = Split-Path -Leaf $checksumPath
 $manifest | ConvertTo-Json -Depth 4 | Set-Content -Path $manifestPath -Encoding UTF8
 
 Write-Host "Release packaging completed successfully:"

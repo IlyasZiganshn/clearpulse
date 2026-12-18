@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import time
@@ -28,6 +29,13 @@ def app(request, tmp_path):
     old_temp_file.write_bytes(b"X" * 4096)
     old_ts = time.time() - (48 * 3600)
     os.utime(old_temp_file, (old_ts, old_ts))
+
+    # A test must never include the host's Windows Temp or system report directories.
+    app_dir = tmp_path / "AppData" / "Local" / "ClearPulse"
+    app_dir.mkdir(parents=True, exist_ok=True)
+    (app_dir / "settings.json").write_text(json.dumps({
+        "ExcludedPaths": [os.environ["SystemRoot"], os.environ["ProgramData"]]
+    }), encoding="utf-8")
 
     proc = subprocess.Popen([APP_PATH], env=sandbox_env)
     pw_app = Application(backend="uia").connect(process=proc.pid, timeout=LAUNCH_TIMEOUT)

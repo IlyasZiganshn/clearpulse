@@ -244,3 +244,17 @@ public sealed class FileIconConverter : IValueConverter
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool DestroyIcon(IntPtr hIcon);
 }
+
+/// <summary>Dash lengths are expressed in stroke widths on a 96 DIP ring with an 8 DIP stroke.</summary>
+public sealed class DriveRingConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        const double circumference = Math.PI * 88 / 8;
+        var fraction = value is double percent ? Math.Clamp(percent / 100, 0, 1) : 0;
+        return new DoubleCollection { circumference * fraction, circumference };
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        Binding.DoNothing;
+}
