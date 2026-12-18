@@ -11,6 +11,86 @@ namespace ClearPulse.Tests;
 [Collection("Windows profile")]
 public sealed class CleanupTests : IsolatedProfile
 {
+    private sealed class RecordingFileOps : IFileOperationService
+    {
+        public List<string[]> Batches { get; } = [];
+        public bool DeletePermanent(string path, out string? error) => throw new InvalidOperationException();
+        public bool MoveToRecycleBin(string path, out string? error)
+        {
+            Batches.Add([path]);
+            error = null;
+            return true;
+        }
+
+        public IReadOnlyList<string?> MoveFilesToRecycleBin(IReadOnlyList<string> paths)
+        {
+            Batches.Add(paths.ToArray());
+            return paths.Select(p => p.EndsWith("locked.tmp") ? "0x80070020" : null).ToArray();
+        }
+    }
+
+    private sealed class ProgressRecorder(Action<int> report) : IProgress<(int Done, int Total, string CurrentPath)>
+    {
+        public void Report((int Done, int Total, string CurrentPath) value) => report(value.Done);
+    }
+
+    [Fact]
+    public async Task CleanupService_BatchesRecyclingAndReportsCompletedItems()
+    {
+        var ops = new RecordingFileOps();
+        var settings = new SettingsService();
+        settings.Current.SkipLockedFilesSilently = true;
+        var service = new CleanupService(new ProtectedPathGuard(), settings, ops, new OperationHistoryService());
+        var files = Enumerable.Range(0, 260).Select(i =>
+        {
+            var path = Path.Combine(Path.GetTempPath(), i == 1 ? "locked.tmp" : $"{i}.tmp");
+            File.WriteAllText(path, "x");
+            return new CleanupFileEntry { FullPath = path, SizeBytes = 1, LastWriteTimeUtc = File.GetLastWriteTimeUtc(path) };
+        }).ToList();
+        settings.Current.ExcludedPaths.Add(files[2].FullPath);
+        File.AppendAllText(files[3].FullPath, "changed");
+        var progress = new List<int>();
+        var result = await service.ExecuteCleanupAsync(files, CleanupDeletionMode.RecycleBin, new ProgressRecorder(progress.Add));
+        Assert.InRange(ops.Batches.Count, 2, 10);
+        Assert.Equal(files.Where((_, i) => i != 2 && i != 3).Select(f => f.FullPath), ops.Batches.SelectMany(b => b));
+        Assert.Equal(257, result.DeletedCount);
+        Assert.Equal(257, result.FreedBytes);
+        Assert.Equal(3, result.SkippedCount);
+        Assert.Equal(260, progress.Last());
+        Assert.True(progress.Count < 20);
+
+        ops.Batches.Clear();
+        using var cts = new CancellationTokenSource();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ExecuteCleanupAsync(
+            files, CleanupDeletionMode.RecycleBin, new ProgressRecorder(done => { if (done > 0) cts.Cancel(); }), cts.Token));
+        Assert.Single(ops.Batches);
+        var history = await new OperationHistoryService().GetRecentAsync();
+        Assert.StartsWith("Cancelled.", history[0].Summary);
+        Assert.Equal(ops.Batches[0].Length - 1, history[0].BytesAffected);
+    }
+
+    [Fact]
+    public async Task RecycleBatch_ReportsLockedMissingAndProtectedPathsSeparately()
+    {
+        var root = Path.GetTempPath();
+        string[] paths = ["first.tmp", "locked.tmp", "last.tmp", "missing.tmp"];
+        paths = paths.Select(f => Path.Combine(root, f)).ToArray();
+        foreach (var path in paths.Take(3))
+            await File.WriteAllTextAsync(path, "test");
+        var guard = new ProtectedPathGuard();
+        var service = new FileOperationService(guard);
+        using var locked = File.Open(paths[1], FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        var results = await Task.Run(() => service.MoveFilesToRecycleBin([.. paths, Path.GetPathRoot(root)!]));
+        Assert.Null(results[0]);
+        Assert.NotNull(results[1]);
+        Assert.Null(results[2]);
+        Assert.NotNull(results[3]);
+        Assert.NotNull(results[4]);
+        Assert.False(File.Exists(paths[0]));
+        Assert.True(File.Exists(paths[1]));
+        Assert.False(File.Exists(paths[2]));
+    }
+
     [Fact]
     public async Task CleanupService_PreservesChangedFilesAndRejectsInvalidModes()
     {

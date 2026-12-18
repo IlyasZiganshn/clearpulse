@@ -4,6 +4,12 @@ All notable changes to ClearPulse are documented here. This project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.1] - 2026-12-18
+
+- Batched Recycle Bin operations in Quick Clean, Custom Cleanup and Health Check.
+- Added progress, processing speed and cancellation to Quick Clean. Interrupted cleanups now record completed work.
+- Clarified when moving files to the Recycle Bin releases disk space.
+
 ## [1.1.0] - 2026-12-18
 
 - Grouped cleanup, storage and startup tools into tabs, with an advanced mode for system tools.

@@ -35,15 +35,22 @@ public sealed class FileOperationService : IFileOperationService
         if (!File.Exists(path) && !Directory.Exists(path))
             return true;
 
-        try
+        error = ShellIFileOperation.Recycle([path], new string?[1])[0];
+        return error is null;
+    }
+
+    public IReadOnlyList<string?> MoveFilesToRecycleBin(IReadOnlyList<string> paths)
+    {
+        var errors = new string?[paths.Count];
+        for (int i = 0; i < paths.Count; i++)
         {
-            return ShellIFileOperation.MoveToRecycleBin(path, out error);
+            var path = paths[i];
+            if (_guard.IsPathProtectedForDirectDelete(path))
+                errors[i] = $"Blocked protected system path: {path}";
+            else if (!File.Exists(path))
+                errors[i] = "File is missing or inaccessible.";
         }
-        catch (Exception ex)
-        {
-            error = FormatError(ex);
-            return false;
-        }
+        return ShellIFileOperation.Recycle(paths, errors);
     }
 
     public bool DeletePermanent(string path, out string? error)
@@ -122,45 +129,75 @@ public sealed class FileOperationService : IFileOperationService
         private const uint FOF_NOERRORUI = 0x0400;
         private const uint FOFX_RECYCLEONDELETE = 0x00080000;
 
-        public static bool MoveToRecycleBin(string path, out string? error)
+        public static string?[] Recycle(IReadOnlyList<string> paths, string?[] errors)
         {
-            error = null;
-            var hrCreate = SHCreateItemFromParsingName(path, IntPtr.Zero, IidShellItem, out var shellItem);
-            if (hrCreate != 0 || shellItem is null)
-            {
-                error = $"SHCreateItemFromParsingName failed (0x{hrCreate:X8}).";
-                return false;
-            }
-
             IFileOperation? fileOp = null;
+            var queued = new List<int>(paths.Count);
+            string? failure = null;
             try
             {
                 var type = Type.GetTypeFromCLSID(ClsidFileOperation)
                            ?? throw new InvalidOperationException("IFileOperation CLSID unavailable.");
                 fileOp = (IFileOperation)Activator.CreateInstance(type)!;
                 fileOp.SetOperationFlags(FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI | FOFX_RECYCLEONDELETE);
-                fileOp.DeleteItem(shellItem, IntPtr.Zero);
-                fileOp.PerformOperations();
-                var aborted = fileOp.GetAnyOperationsAborted();
-                if (aborted)
+
+                for (int i = 0; i < paths.Count; i++)
                 {
-                    error = "Recycle Bin operation aborted.";
-                    return false;
+                    if (errors[i] is not null) continue;
+                    IShellItem? item = null;
+                    try
+                    {
+                        var hr = SHCreateItemFromParsingName(paths[i], IntPtr.Zero, IidShellItem, out item);
+                        if (hr != 0 || item is null)
+                        {
+                            errors[i] = $"SHCreateItemFromParsingName failed (0x{hr:X8}).";
+                            continue;
+                        }
+                        fileOp.DeleteItem(item, IntPtr.Zero);
+                        queued.Add(i);
+                    }
+                    catch (COMException ex)
+                    {
+                        errors[i] = FormatError(ex);
+                    }
+                    finally
+                    {
+                        if (item is not null) Marshal.ReleaseComObject(item);
+                    }
                 }
-                return true;
+                if (queued.Count == 0) return errors;
+                fileOp.PerformOperations();
+                if (fileOp.GetAnyOperationsAborted())
+                    failure = "Recycle Bin operation aborted.";
             }
-            catch (COMException comEx)
+            catch (Exception ex)
             {
-                error = FormatError(comEx);
-                return false;
+                failure = FormatError(ex);
+                for (int i = queued.Count == 0 ? 0 : queued[^1] + 1; i < paths.Count; i++)
+                    errors[i] ??= failure;
             }
             finally
             {
-                if (fileOp is not null && Marshal.IsComObject(fileOp))
-                    Marshal.FinalReleaseComObject(fileOp);
-                if (Marshal.IsComObject(shellItem))
-                    Marshal.FinalReleaseComObject(shellItem);
+                if (fileOp is not null) Marshal.FinalReleaseComObject(fileOp);
             }
+
+            // Shell operations can partially succeed. Only count paths confirmed gone.
+            foreach (var i in queued)
+            {
+                try
+                {
+                    // FileInfo returns -1 for a missing path, avoiding an exception per success.
+                    if (new FileInfo(paths[i]).Attributes != (FileAttributes)(-1))
+                        errors[i] = failure ?? "File was not moved to the Recycle Bin.";
+                }
+                catch (FileNotFoundException) { }
+                catch (DirectoryNotFoundException) { }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    errors[i] = FormatError(ex);
+                }
+            }
+            return errors;
         }
 
         [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = true)]

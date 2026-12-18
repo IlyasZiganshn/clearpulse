@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using ClearPulse.App.Services;
 using ClearPulse.Core.Helpers;
 using ClearPulse.Core.Interfaces;
@@ -65,6 +66,8 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
     [ObservableProperty] private bool _isIdle = true;
     [ObservableProperty] private bool _isScanning;
     [ObservableProperty] private bool _isCleaning;
+    [ObservableProperty] private bool _canStopCleanup;
+    [ObservableProperty] private double _cleanupPercent;
     [ObservableProperty] private bool _hasResults;
     [ObservableProperty] private bool _isCompleted;
     [ObservableProperty] private bool _hasSystemSelection;
@@ -206,7 +209,11 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
     }
 
     [RelayCommand]
-    private void Cancel() => _cts?.Cancel();
+    private void Cancel()
+    {
+        CanStopCleanup = false;
+        _cts?.Cancel();
+    }
 
     [RelayCommand]
     private void SelectAll()
@@ -272,7 +279,8 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
 
         var confirmed = _dialog.Confirm(new ConfirmationRequest(
             _loc["QuickClean.ConfirmTitle"],
-            _loc.Format("QuickClean.ConfirmMsg", files.Count, ByteSizeFormatter.Format(totalBytes, _loc.CurrentLanguageCode)),
+            _loc.Format(permanent ? "QuickClean.ConfirmMsg" : "QuickClean.RecycleConfirm",
+                files.Count, ByteSizeFormatter.Format(totalBytes, _loc.CurrentLanguageCode)),
             permanent ? _loc["Cleanup.Mode.Permanent"] : _loc["Disk.SendToRecycle"],
             touchesSystem && !permanent ? RiskLevel.Review : (permanent ? RiskLevel.Advanced : RiskLevel.Safe),
             files.Take(30).Select(f => f.FullPath).ToList(),
@@ -282,6 +290,7 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
         if (!confirmed) return;
 
         _cts = new CancellationTokenSource();
+        CleanupPercent = 0;
         IsCleaning = true;
         IsCompleted = false;
         StatusMessage = string.Empty;
@@ -321,10 +330,26 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
             }
 
             var mode = permanent ? CleanupDeletionMode.Permanent : CleanupDeletionMode.RecycleBin;
+            CanStopCleanup = !emptyBin;
+            var timer = Stopwatch.StartNew();
             var progress = new Progress<(int Done, int Total, string CurrentPath)>(p =>
-                StatusMessage = $"{p.Done}/{p.Total}: {p.CurrentPath}");
+            {
+                if (!IsCleaning || _cts.IsCancellationRequested) return;
+                CleanupPercent = 100.0 * p.Done / p.Total;
+                if (emptyBin)
+                {
+                    StatusMessage = _loc["Common.Working"];
+                    return;
+                }
+                var seconds = timer.Elapsed.TotalSeconds;
+                var speed = seconds >= 1 && p.Done > 0
+                    ? " · " + _loc.Format("QuickClean.Rate", Math.Round(p.Done / seconds, 1))
+                    : string.Empty;
+                StatusMessage = $"{p.Done:N0} / {p.Total:N0} ({(int)CleanupPercent}%){speed} · {p.CurrentPath}";
+            });
 
             var result = await _cleanup.ExecuteCleanupAsync(files, mode, progress, _cts.Token);
+            CanStopCleanup = false;
 
             if (result.DeletedCount == 0 && result.FailedCount > 0)
             {
@@ -337,7 +362,7 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
             if (result.Errors.Count > 0)
                 _dialog.ShowError(_loc["QuickClean.Title"], string.Join("\n", result.Errors.Take(10)));
 
-            CompletionBody = _loc.Format("QuickClean.Completed.Body",
+            CompletionBody = _loc.Format(result.UsedRecycleBin ? "QuickClean.Recycled" : "QuickClean.Completed.Body",
                 ByteSizeFormatter.Format(result.FreedBytes, _loc.CurrentLanguageCode),
                 result.DeletedCount);
 
@@ -355,7 +380,8 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = _loc["Common.Cancel"];
+            HasResults = false;
+            StatusMessage = _loc["QuickClean.Stopped"];
         }
         catch (Exception ex)
         {
@@ -363,6 +389,7 @@ public sealed partial class QuickCleanViewModel : ObservableObject, IActivatable
         }
         finally
         {
+            CanStopCleanup = false;
             IsCleaning = false;
             IsIdle = !HasResults && !IsCompleted;
         }

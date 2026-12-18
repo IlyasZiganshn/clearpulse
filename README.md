@@ -45,14 +45,14 @@ pass `-Portable` for a per-user folder install without UAC:
 & ([scriptblock]::Create((irm https://github.com/IlyasZiganshn/clearpulse/releases/latest/download/install.ps1))) -Portable
 ```
 
-### Version 1.1.0 packages
+### Version 1.1.1 packages
 
 Build this version from source below or choose a published version on the releases page.
 
 | File | Size | Notes |
 | --- | --- | --- |
-| `ClearPulse-1.1.0-win-x64.msi` | ~55 MB | Choose the install folder, desktop and Start menu shortcuts, then optionally start ClearPulse. |
-| `ClearPulse-1.1.0-win-x64-portable.zip` | ~64 MB | Portable archive - extract anywhere and launch `ClearPulse.exe`. |
+| `ClearPulse-1.1.1-win-x64.msi` | ~55 MB | Choose the install folder, desktop and Start menu shortcuts, then optionally start ClearPulse. |
+| `ClearPulse-1.1.1-win-x64-portable.zip` | ~64 MB | Portable archive - extract anywhere and launch `ClearPulse.exe`. |
 | `SHA256SUMS.txt` | 1 KB | Published checksums for both release artifacts. |
 
 [Shortcut options](docs/screenshots/installer-shortcuts.png) · [Installation folder](docs/screenshots/installer-folder.png)
@@ -60,7 +60,7 @@ Build this version from source below or choose a published version on the releas
 Verify an installer before running it:
 
 ```powershell
-Get-FileHash .\ClearPulse-1.1.0-win-x64.msi -Algorithm SHA256
+Get-FileHash .\ClearPulse-1.1.1-win-x64.msi -Algorithm SHA256
 ```
 
 > **Unsigned binaries.** Releases are not Authenticode-signed yet, so Windows SmartScreen displays
@@ -169,7 +169,7 @@ Build the self-contained publish folder, WiX MSI, portable ZIP, checksums, and m
 `artifacts/release/`:
 
 ```powershell
-.\scripts\release.ps1 -Version 1.1.0
+.\scripts\release.ps1 -Version 1.1.1
 ```
 
 See [docs/RELEASE_AND_SIGNING.md](docs/RELEASE_AND_SIGNING.md) for CI release automation and code

@@ -190,92 +190,100 @@ public sealed class CleanupService : ICleanupService
         var errors = new List<string>();
         var exclusions = _settings.Current.ExcludedPaths.ToArray();
 
-        await Task.Run(async () =>
+        void Record(CleanupFileEntry item, string? error)
         {
-            for (var i = 0; i < selected.Count; i++)
+            if (error is null)
             {
-                ct.ThrowIfCancellationRequested();
-                var item = selected[i];
-                progress?.Report((i + 1, selected.Count, item.FullPath));
+                deleted++;
+                freed += item.SizeBytes;
+            }
+            else if (_settings.Current.SkipLockedFilesSilently && IsLikelyLocked(error))
+            {
+                skipped++;
+            }
+            else
+            {
+                failed++;
+                if (errors.Count < 30)
+                    errors.Add($"{Path.GetFileName(item.FullPath)}: {error}");
+            }
+        }
 
-                if (item.FullPath == "RecycleBin://AllDrives")
-                {
-                    var (beforeCount, _) = QueryRecycleBin();
-                    if (beforeCount == 0)
-                    {
-                        skipped++;
-                        continue;
-                    }
-
-                    var emptied = await EmptyRecycleBinAsync(ct);
-                    var (afterCount, _) = QueryRecycleBin();
-                    if (afterCount == 0)
-                    {
-                        freed += emptied;
-                        deleted++;
-                    }
-                    else
-                    {
-                        failed++;
-                        if (errors.Count < 30)
-                            errors.Add("Recycle Bin: some items could not be removed.");
-                    }
-                    continue;
-                }
-
-                if (_guard.IsPathProtectedForCleanup(item.FullPath, exclusions))
+        async Task ProcessSelectionAsync()
+        {
+            if (selected.Count == 0) return;
+            progress?.Report((0, selected.Count, selected[0].FullPath));
+            if (selected.Count == 1 && selected[0].FullPath == "RecycleBin://AllDrives")
+            {
+                var (beforeCount, _) = QueryRecycleBin();
+                if (beforeCount == 0)
                 {
                     skipped++;
-                    continue;
+                    progress?.Report((1, 1, selected[0].FullPath));
+                    return;
                 }
 
-                // The scan may be minutes old. Never act on a replaced or updated file.
-                if (item.LastWriteTimeUtc != default)
+                var emptied = await EmptyRecycleBinAsync(ct);
+                var (afterCount, _) = QueryRecycleBin();
+                if (afterCount == 0)
                 {
-                    try
-                    {
-                        var current = new FileInfo(item.FullPath);
-                        if (!current.Exists || IsLinkedDirectory(current.DirectoryName) || current.LastWriteTimeUtc != item.LastWriteTimeUtc ||
-                            current.Length != item.SizeBytes || current.Attributes.HasFlag(FileAttributes.ReparsePoint))
-                        {
-                            skipped++;
-                            continue;
-                        }
-                    }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    freed += emptied;
+                    deleted++;
+                }
+                else
+                {
+                    failed++;
+                    if (errors.Count < 30)
+                        errors.Add("Recycle Bin: some items could not be removed.");
+                }
+                progress?.Report((1, 1, selected[0].FullPath));
+                return;
+            }
+
+            // Bound time between cancellation checks and revalidate just before each batch.
+            const int batchSize = 64;
+            var batch = new List<CleanupFileEntry>(batchSize);
+            for (var start = 0; start < selected.Count; start += batchSize)
+            {
+                batch.Clear();
+                var end = Math.Min(start + batchSize, selected.Count);
+                for (var i = start; i < end; i++)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var item = selected[i];
+                    if (_guard.IsPathProtectedForCleanup(item.FullPath, exclusions) || !MatchesScan(item))
                     {
                         skipped++;
                         continue;
                     }
-                }
 
-                bool ok;
-                string? err;
-                if (mode == CleanupDeletionMode.RecycleBin)
-                    ok = _fileOps.MoveToRecycleBin(item.FullPath, out err);
-                else
-                    ok = _fileOps.DeletePermanent(item.FullPath, out err);
-
-                if (ok)
-                {
-                    deleted++;
-                    freed += item.SizeBytes;
-                }
-                else
-                {
-                    if (_settings.Current.SkipLockedFilesSilently && IsLikelyLocked(err))
-                    {
-                        skipped++;
-                    }
+                    if (mode == CleanupDeletionMode.RecycleBin)
+                        batch.Add(item);
                     else
-                    {
-                        failed++;
-                        if (!string.IsNullOrWhiteSpace(err) && errors.Count < 30)
-                            errors.Add($"{Path.GetFileName(item.FullPath)}: {err}");
-                    }
+                        Record(item, _fileOps.DeletePermanent(item.FullPath, out var error) ? null : error ?? "Deletion failed.");
                 }
+
+                if (batch.Count > 0)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var results = _fileOps.MoveFilesToRecycleBin(batch.Select(f => f.FullPath).ToArray());
+                    for (var i = 0; i < batch.Count; i++)
+                        Record(batch[i], results[i]);
+                }
+                progress?.Report((end, selected.Count, selected[end - 1].FullPath));
             }
-        }, ct);
+        }
+
+        var cancelled = false;
+        try
+        {
+            await Task.Run(ProcessSelectionAsync, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested && deleted > 0)
+        {
+            // Already completed batches cannot be undone by cancelling the remaining work.
+            cancelled = true;
+        }
 
         sw.Stop();
         _settings.Current.LastCleanupUtc = DateTime.UtcNow;
@@ -286,9 +294,11 @@ public sealed class CleanupService : ICleanupService
             DateTime.UtcNow,
             "Cleanup",
             mode == CleanupDeletionMode.RecycleBin ? "Move to Recycle Bin" : "Permanent Delete",
-            $"Cleaned {deleted} items ({skipped} skipped, {failed} failed)",
+            (cancelled ? "Cancelled. " : "") + $"Cleaned {deleted} items ({skipped} skipped, {failed} failed)",
             freed,
-            failed == 0), CancellationToken.None);
+            !cancelled && failed == 0), CancellationToken.None);
+
+        if (cancelled) throw new OperationCanceledException(ct);
 
         return new CleanupExecutionResult(
             deleted,
@@ -298,6 +308,22 @@ public sealed class CleanupService : ICleanupService
             mode == CleanupDeletionMode.RecycleBin,
             errors,
             sw.Elapsed);
+    }
+
+    private static bool MatchesScan(CleanupFileEntry item)
+    {
+        try
+        {
+            var current = new FileInfo(item.FullPath);
+            return current.Exists && !current.Attributes.HasFlag(FileAttributes.ReparsePoint) &&
+                   !IsLinkedDirectory(current.DirectoryName) &&
+                   (item.LastWriteTimeUtc == default ||
+                    (current.LastWriteTimeUtc == item.LastWriteTimeUtc && current.Length == item.SizeBytes));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     public Task<long> EmptyRecycleBinAsync(CancellationToken ct = default)

@@ -46,14 +46,14 @@ irm https://github.com/IlyasZiganshn/clearpulse/releases/latest/download/install
 & ([scriptblock]::Create((irm https://github.com/IlyasZiganshn/clearpulse/releases/latest/download/install.ps1))) -Portable
 ```
 
-### Файлы сборки 1.1.0
+### Файлы сборки 1.1.1
 
 Соберите текущую версию по инструкции ниже или выберите опубликованную версию на странице релизов.
 
 | Файл | Размер | Описание |
 | --- | --- | --- |
-| `ClearPulse-1.1.0-win-x64.msi` | ~55 МБ | Мастер установки с выбором папки, ярлыков на рабочем столе и в меню «Пуск». В конце можно запустить программу. |
-| `ClearPulse-1.1.0-win-x64-portable.zip` | ~64 МБ | Портативный архив - распакуйте в любую папку и запускайте `ClearPulse.exe`. |
+| `ClearPulse-1.1.1-win-x64.msi` | ~55 МБ | Мастер установки с выбором папки, ярлыков на рабочем столе и в меню «Пуск». В конце можно запустить программу. |
+| `ClearPulse-1.1.1-win-x64-portable.zip` | ~64 МБ | Портативный архив - распакуйте в любую папку и запускайте `ClearPulse.exe`. |
 | `SHA256SUMS.txt` | 1 КБ | Контрольные суммы для обоих архивов. |
 
 [Выбор ярлыков](docs/screenshots/installer-shortcuts.png) · [Папка установки](docs/screenshots/installer-folder.png)
@@ -61,7 +61,7 @@ irm https://github.com/IlyasZiganshn/clearpulse/releases/latest/download/install
 Проверка скачанного файла перед запуском:
 
 ```powershell
-Get-FileHash .\ClearPulse-1.1.0-win-x64.msi -Algorithm SHA256
+Get-FileHash .\ClearPulse-1.1.1-win-x64.msi -Algorithm SHA256
 ```
 
 > **Сборка без цифровой подписи.** Сертификат Authenticode пока не подключён, поэтому при первом
@@ -170,7 +170,7 @@ dotnet run --project src/ClearPulse.App/ClearPulse.App.csproj -c Release
 `artifacts/release/`:
 
 ```powershell
-.\scripts\release.ps1 -Version 1.1.0
+.\scripts\release.ps1 -Version 1.1.1
 ```
 
 Автоматизация релизов CI и подпись кода описаны в [docs/RELEASE_AND_SIGNING.md](docs/RELEASE_AND_SIGNING.md).

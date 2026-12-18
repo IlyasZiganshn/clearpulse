@@ -55,6 +55,8 @@ public interface IElevationService
 public interface IFileOperationService
 {
     bool MoveToRecycleBin(string path, out string? error);
+    // One result per path in input order. A null entry indicates success.
+    IReadOnlyList<string?> MoveFilesToRecycleBin(IReadOnlyList<string> paths);
     bool DeletePermanent(string path, out string? error);
 }
 
